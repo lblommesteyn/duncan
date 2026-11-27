@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DUNCAN, BORIS, DRAYMOND, GroupWAR+</title>
-<meta name="description" content="How the court-model NBA stack works: DUNCAN player ratings, BORIS fluid archetypes, DRAYMOND defensive world model, and GroupWAR+ fit.">
+<title>DUNCAN, BORIS, BOWEN, IGGY</title>
+<meta name="description" content="How the court-model NBA stack works: DUNCAN player ratings, BORIS fluid archetypes, BOWEN defensive world model, and IGGY fit.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
@@ -15,19 +15,19 @@
 :root{
   --bg:#fbfaf7;--surface:#ffffff;--ink:#1b1d22;--ink2:#4a4f5a;--muted:#7a7f8a;--line:#e5e2db;
   --accent:#c2410c;--accent-soft:#fdf0e8;
-  --duncan:#2563eb;--boris:#0d9488;--draymond:#7c3aed;--gw:#c2410c;
+  --duncan:#2563eb;--boris:#0d9488;--bowen:#7c3aed;--gw:#c2410c;
   --good:#15803d;--bad:#b91c1c;--code:#f3f1ec;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#121317;--surface:#1a1c21;--ink:#ecebe8;--ink2:#b8bac0;--muted:#8a8d96;--line:#2c2e35;
   --accent:#fb923c;--accent-soft:#2a1d14;
-  --duncan:#60a5fa;--boris:#2dd4bf;--draymond:#a78bfa;--gw:#fb923c;
+  --duncan:#60a5fa;--boris:#2dd4bf;--bowen:#a78bfa;--gw:#fb923c;
   --good:#4ade80;--bad:#f87171;--code:#22242a;
 }}
 :root[data-theme="dark"]{
   --bg:#121317;--surface:#1a1c21;--ink:#ecebe8;--ink2:#b8bac0;--muted:#8a8d96;--line:#2c2e35;
   --accent:#fb923c;--accent-soft:#2a1d14;
-  --duncan:#60a5fa;--boris:#2dd4bf;--draymond:#a78bfa;--gw:#fb923c;
+  --duncan:#60a5fa;--boris:#2dd4bf;--bowen:#a78bfa;--gw:#fb923c;
   --good:#4ade80;--bad:#f87171;--code:#22242a;
 }
 *{box-sizing:border-box}
@@ -48,7 +48,7 @@ nav.toc a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;font-w
 nav.toc a:hover{color:var(--ink);border-color:var(--ink2)}
 section{padding:64px 0;border-bottom:1px solid var(--line)}
 .tag{display:inline-block;font:600 12px/1 'JetBrains Mono',monospace;letter-spacing:.06em;padding:6px 9px;border-radius:6px;margin-bottom:14px;color:#fff}
-.t-duncan{background:var(--duncan)}.t-boris{background:var(--boris)}.t-draymond{background:var(--draymond)}.t-gw{background:var(--gw)}
+.t-duncan{background:var(--duncan)}.t-boris{background:var(--boris)}.t-bowen{background:var(--bowen)}.t-gw{background:var(--gw)}
 .sub{color:var(--muted);font-size:15px;margin-bottom:24px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:20px 0}
 .card h4{margin:0 0 8px;font-size:15px}
@@ -108,14 +108,14 @@ a{color:var(--accent)}
 <header class="hero">
   <div class="wrap">
     <div class="kicker">court-model · Nov 2026</div>
-    <h1>DUNCAN, BORIS, DRAYMOND,<br>and GroupWAR+</h1>
-    <p class="lede">How the NBA stack works, written for Jaden. One rating (DUNCAN), two tracking models that describe how players play (BORIS for offense and defense roles, DRAYMOND for defensive positioning), and the GroupWAR successor that asks what a player is worth <em>on a specific team</em>.</p>
+    <h1>DUNCAN, BORIS, BOWEN,<br>and IGGY</h1>
+    <p class="lede">How the NBA stack works, written for Jaden. One rating (DUNCAN), two tracking models that describe how players play (BORIS for offense and defense roles, BOWEN for defensive positioning), and IGGY, the GroupWAR successor that asks what a player is worth <em>on a specific team</em>.</p>
     <p>Everything here is judged out of sample. Where an idea didn't survive that, the page says so; the dead ends are as informative as the wins.</p>
   </div>
 </header>
 
 <nav class="toc"><div class="wrap">
-  <a href="#map">The map</a><a href="#duncan">DUNCAN</a><a href="#boris">BORIS</a><a href="#draymond">DRAYMOND</a><a href="#groupwar">GroupWAR+</a><a href="#help">Where you come in</a>
+  <a href="#map">The map</a><a href="#duncan">DUNCAN</a><a href="#boris">BORIS</a><a href="#bowen">BOWEN</a><a href="#groupwar">IGGY</a><a href="#help">Where you come in</a>
 </div></nav>
 
 <main class="wrap">
@@ -124,7 +124,7 @@ a{color:var(--accent)}
 <section id="map">
   <h2>The map</h2>
   <p class="sub">Four models, two data sources, one rule: a feature goes into the rating only if it improves prediction on games the model hasn't seen.</p>
-  <svg class="diagram" viewBox="0 0 780 360" role="img" aria-label="Data flows from play-by-play and box scores into DUNCAN, and from tracking into BORIS and DRAYMOND; all three feed GroupWAR+.">
+  <svg class="diagram" viewBox="0 0 780 360" role="img" aria-label="Data flows from play-by-play and box scores into DUNCAN, and from tracking into BORIS and BOWEN; all three feed IGGY.">
     <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--muted)"/></marker></defs>
     <g fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar)">
       <path d="M180,70 H300"/><path d="M180,250 H300"/><path d="M180,250 C240,250 240,310 300,310"/>
@@ -147,12 +147,12 @@ a{color:var(--accent)}
       <rect x="300" y="212" width="170" height="64" rx="10" fill="var(--surface)" stroke="var(--boris)" stroke-width="2"/>
       <text x="314" y="238" font-weight="700" fill="var(--boris)">BORIS</text>
       <text x="314" y="258" fill="var(--ink2)">role mix by possession</text>
-      <rect x="300" y="286" width="170" height="64" rx="10" fill="var(--surface)" stroke="var(--draymond)" stroke-width="2"/>
-      <text x="314" y="312" font-weight="700" fill="var(--draymond)">DRAYMOND</text>
+      <rect x="300" y="286" width="170" height="64" rx="10" fill="var(--surface)" stroke="var(--bowen)" stroke-width="2"/>
+      <text x="314" y="312" font-weight="700" fill="var(--bowen)">BOWEN</text>
       <text x="314" y="332" fill="var(--ink2)">defender positioning</text>
 
       <rect x="600" y="130" width="170" height="100" rx="10" fill="var(--surface)" stroke="var(--gw)" stroke-width="2"/>
-      <text x="614" y="160" font-weight="700" fill="var(--gw)">GroupWAR+</text>
+      <text x="614" y="160" font-weight="700" fill="var(--gw)">IGGY</text>
       <text x="614" y="180" fill="var(--ink2)">what he's worth</text>
       <text x="614" y="198" fill="var(--ink2)">on team T, in the</text>
       <text x="614" y="216" fill="var(--ink2)">minutes he'd get</text>
@@ -162,11 +162,11 @@ a{color:var(--accent)}
     <div class="pair"><div class="n"><b>Play-by-play + box</b>7 seasons, every stint</div><div class="n"><b>Player tracking</b>2025-26 + 2026-27</div></div>
     <div class="a">↓</div>
     <div class="n" style="border-color:var(--duncan)"><b style="color:var(--duncan)">DUNCAN</b>how good: points per 100 + WAR</div>
-    <div class="pair"><div class="n" style="border-color:var(--boris)"><b style="color:var(--boris)">BORIS</b>role mix by possession</div><div class="n" style="border-color:var(--draymond)"><b style="color:var(--draymond)">DRAYMOND</b>defender positioning</div></div>
+    <div class="pair"><div class="n" style="border-color:var(--boris)"><b style="color:var(--boris)">BORIS</b>role mix by possession</div><div class="n" style="border-color:var(--bowen)"><b style="color:var(--bowen)">BOWEN</b>defender positioning</div></div>
     <div class="a">↓</div>
-    <div class="n" style="border-color:var(--gw)"><b style="color:var(--gw)">GroupWAR+</b>what he's worth on team T, in the minutes he'd get</div>
+    <div class="n" style="border-color:var(--gw)"><b style="color:var(--gw)">IGGY</b>what he's worth on team T, in the minutes he'd get</div>
   </div>
-  <p>The split matters. Tracking only exists for two seasons and, tested as an input to the rating, it never helped out of sample. So tracking <strong>describes</strong> players (BORIS, DRAYMOND) and the rating comes from what wins games: who was on the floor and what the score did.</p>
+  <p>The split matters. Tracking only exists for two seasons and, tested as an input to the rating, it never helped out of sample. So tracking <strong>describes</strong> players (BORIS, BOWEN) and the rating comes from what wins games: who was on the floor and what the score did.</p>
 </section>
 
 <!-- ============ DUNCAN ============ -->
@@ -212,10 +212,10 @@ a{color:var(--accent)}
   <p>(Stint R² is tiny for everyone: a 3-minute stint is mostly noise. What matters is the gap.)</p>
   <div class="callout"><strong>Live test.</strong> Since Nov 27, 2026, both models forecast every game before tip, twice a day (morning and after the evening injury report), committed to a repo before the game starts. The season-end verdict comes from those, not the backtest.</div>
 
-  <h3>Where BORIS and DRAYMOND do feed DUNCAN: movers</h3>
-  <p>As plain inputs, tracking never helped. But DUNCAN-2 handles players who change teams crudely: everyone gets pulled halfway back to their box prior. DRAYMOND says <em>why</em> a defensive rating doesn't fully travel (the scheme stays with the team), and BORIS says when an offensive role won't (the new team already has someone doing it). So each mover gets their own pull, with the average left unchanged:</p>
+  <h3>Where BORIS and BOWEN do feed DUNCAN: movers</h3>
+  <p>As plain inputs, tracking never helped. But DUNCAN-2 handles players who change teams crudely: everyone gets pulled halfway back to their box prior. BOWEN says <em>why</em> a defensive rating doesn't fully travel (the scheme stays with the team), and BORIS says when an offensive role won't (the new team already has someone doing it). So each mover gets their own pull, with the average left unchanged:</p>
   <div class="card math">$$k^{\text{def}}_i = 0.5 - 0.15\, z\big(|S_{\text{new}} - S_{\text{old}}|\big),\qquad k^{\text{off}}_i = 0.5 - 0.15\, z\big(|p_i\!\cdot\!\text{occ}_{\text{new}} - p_i\!\cdot\!\text{occ}_{\text{old}}|\big)$$</div>
-  <p>\(S\) = the team's DRAYMOND scheme depth, \(p_i\) = his BORIS mix, occ = how much of each role the rest of the roster already covers. On the 2026 deadline and 2026 offseason (151 movers), the pre-declared version beats DUNCAN-2 on mover stints (95% CI of the gain above zero), stronger versions do better, and the reverse "placebo" version does significantly worse. Two events is a small test, so it's pre-registered as <strong>duncan-3</strong> and gets judged on the 2027 trade deadline with nothing retuned.</p>
+  <p>\(S\) = the team's BOWEN scheme depth, \(p_i\) = his BORIS mix, occ = how much of each role the rest of the roster already covers. On the 2026 deadline and 2026 offseason (151 movers), the pre-declared version beats DUNCAN-2 on mover stints (95% CI of the gain above zero), stronger versions do better, and the reverse "placebo" version does significantly worse. Two events is a small test, so it's pre-registered as <strong>duncan-3</strong> and gets judged on the 2027 trade deadline with nothing retuned.</p>
 
   <h3>Things that didn't make it in</h3>
   <div class="grid2">
@@ -256,14 +256,15 @@ a{color:var(--accent)}
   <ul>
     <li><strong>The mixes are real.</strong> Odd-game vs even-game split-half correlation of each archetype share: 0.74 to 0.97.</li>
     <li><strong>Teammate shifts are mostly not.</strong> "He becomes more of a spacer next to X" replicates weakly within a season (r 0.13 to 0.47) and mostly vanishes across seasons. The exceptions that partly carry over: the lead-handler share (r 0.29) and the spacer share (r 0.17). Everything else is roughly zero.</li>
-    <li>BORIS is <strong>descriptive</strong>. It doesn't go into DUNCAN. Its likely job is in GroupWAR+, as the vocabulary for "how would he slot in."</li>
+    <li>BORIS is <strong>descriptive</strong>. It doesn't go into DUNCAN. Its likely job is in IGGY, as the vocabulary for "how would he slot in."</li>
   </ul>
 </section>
 
-<!-- ============ DRAYMOND ============ -->
-<section id="draymond">
-  <span class="tag t-draymond">DRAYMOND</span>
-  <h2>Where should this defender be?</h2>
+<!-- ============ BOWEN ============ -->
+<section id="bowen">
+  <span class="tag t-bowen">BOWEN</span>
+  <h2>Benchmark Of Where Each defender Needs-to-be</h2>
+  <p class="sub" style="margin-bottom:8px">Named for Bruce Bowen, who was always where the Spurs' scheme needed him. (This model was briefly called DRAYMOND; FiveThirtyEight already has a 2019 defensive metric by that name.)</p>
   <p class="sub">A transformer world model that separates <em>the scheme</em> (where the team wants him) from <em>execution</em> (whether he's there).</p>
 
   <h3>The setup</h3>
@@ -279,15 +280,16 @@ a{color:var(--accent)}
     <li>Knowing the scheme helps: mean error 5.81 ft (league baseline) → 5.59 ft (with scheme).</li>
     <li>Execution depth (too deep or too high vs the scheme spot) is a stable player trait: split-half r 0.83 / 0.72, season to season 0.75.</li>
     <li><strong>The decomposition passes the mover test.</strong> When a player changes teams, his execution gap follows him (r 0.67) and his scheme shift follows the new team (r 0.90). That's the separation we wanted: scheme belongs to teams, execution belongs to players.</li>
-    <li>But as a rating input or a points value, execution gaps add nothing (value coefficients ≈ 0). So DRAYMOND is scouting, not rating: it tells you <em>how</em> a defender is different, not how many points that's worth.</li>
+    <li>But as a rating input or a points value, execution gaps add nothing (value coefficients ≈ 0). So BOWEN is scouting, not rating: it tells you <em>how</em> a defender is different, not how many points that's worth.</li>
   </ul>
 </section>
 
 <!-- ============ GROUPWAR+ ============ -->
 <section id="groupwar">
-  <span class="tag t-gw">GroupWAR+</span>
-  <h2>What is he worth on <em>this</em> team?</h2>
-  <p class="sub">DUNCAN answers "how good is he in a vacuum." GroupWAR+ answers the question front offices actually ask: if he joins team T, how many wins does T gain, given who he'd play with, whose minutes he'd take, and how T plays.</p>
+  <span class="tag t-gw">IGGY</span>
+  <h2>Incremental Gain Given Your roster</h2>
+  <p class="sub" style="margin-bottom:8px">The successor to GroupWAR, named for Andre Iguodala: a Finals MVP off the bench whose value depended on fit.</p>
+  <p class="sub">DUNCAN answers "how good is he in a vacuum." IGGY answers the question front offices actually ask: if he joins team T, how many wins does T gain, given who he'd play with, whose minutes he'd take, and how T plays.</p>
 
   <h3>What we learned from GroupWAR</h3>
   <div class="grid2">
@@ -307,19 +309,19 @@ a{color:var(--accent)}
       $$P_T(L)\ \propto\ \exp\Big(\sum_{i\in L} a_i \;+\; \sum_{i&lt;j\in L} s_T(r_i,r_j) \;+\; c_T\big(\text{comp}(L)\big)\Big)$$
       \(a_i\) is the player's minutes propensity (from his DUNCAN rank and role on that roster). \(s_T\) is the coach's <strong>stagger</strong> pattern between roles: two lead handlers kept apart so one is always on the floor, a star paired with bench units. \(c_T\) is the coach's <strong>composition</strong> rules: always a big, always a handler, how many shooters. Roles \(r_i\) are BORIS mixes, so the fingerprint applies to players the coach has never used. Fitted per team-season from stints, shrunk toward the league, with a split for quarter starts and closing lineups.
       <br><br>Porting a player = add him to the roster, re-solve \(P_T\), and read off <strong>whose minutes he takes and which lineups he lands in</strong>. That's what makes the number <em>relative</em>: a +3 wing joining a team that already plays a +3 wing gains much less than joining one playing a −2 there, and a second lead handler is worth less to a coach who never staggers.
-      <br><br>Two checks before it's trusted: it has to predict movers' minutes and lineups on their new team better than "same minutes as before," and a coach's stagger fingerprint should follow the coach to a new team (the same test DRAYMOND's scheme passed).</li>
+      <br><br>Two checks before it's trusted: it has to predict movers' minutes and lineups on their new team better than "same minutes as before," and a coach's stagger fingerprint should follow the coach to a new team (the same test BOWEN's scheme passed).</li>
     <li><strong>Synergy: skills, not pairs.</strong> Each player gets 8 point-in-time skill dimensions (usage, 3PA rate, rim attempts, assists, offensive and defensive rebounds, blocks, steals), z-scored. For a unit of five with skill matrix \(Z\), the synergy features are every pairwise skill product over teammates:
       $$F_{kl}(L) = \sum_{i\ne j\in L} z_{ik}\,z_{jl} = S_k S_l - Q_{kl},\quad S=\textstyle\sum_i z_i,\ Q = Z^\top Z$$
       That's 36 terms for the offense unit and 36 for the defense, fitted jointly with the player ratings over seven seasons. These are pure interactions: main effects stay in DUNCAN. Things like "two high-usage players share one ball" (usage × usage, expected negative) or "shooters around a rim attacker" (3PA × rim, expected positive). This is the Maymin, Maymin &amp; Shen (2013) idea, run on far more data.</li>
-    <li><strong>Team style.</strong> The player's role × the team's style: pace, shot mix, and for the tracking seasons, DRAYMOND's scheme code for how the team defends.</li>
+    <li><strong>Team style.</strong> The player's role × the team's style: pace, shot mix, and for the tracking seasons, BOWEN's scheme code for how the team defends.</li>
   </ol>
 
   <h3>The rule</h3>
-  <div class="callout">Each term ships only if it beats <strong>"DUNCAN + slotting alone"</strong> out of sample. Synergy penalties are tuned on 2020-21 and 2021-22 only; 2022-23 through 2026-27 are scored blind, with a separate score on stints involving players who just changed teams (the case GroupWAR+ exists for). If a term doesn't clear zero, it's left out and the page says so.</div>
+  <div class="callout">Each term ships only if it beats <strong>"DUNCAN + slotting alone"</strong> out of sample. Synergy penalties are tuned on 2020-21 and 2021-22 only; 2022-23 through 2026-27 are scored blind, with a separate score on stints involving players who just changed teams (the case IGGY exists for). If a term doesn't clear zero, it's left out and the page says so.</div>
 
   <h3>Status</h3>
   <div id="gwstatus">
-    <p><span class="status">result</span> &nbsp;<strong>Skill synergy is real, and small.</strong> Rolling test on all blocks: penalty chosen on 2020-21 and 2021-22 only, then scored blind on 4,177 games from 2022-23 to 2026-27. The skill-pair terms cut held-out stint error by <strong>0.015%</strong> (95% CI +0.009% to +0.021%), and by <strong>0.025%</strong> (CI +0.014% to +0.036%) on stints with a player who recently changed teams: the GroupWAR+ use case. Offense × defense matchup terms add nothing beyond that. For scale, that's about a third of DUNCAN's whole stint-prediction edge over DARKO. (A first pass on every third block had the interval just touching zero; the full run settles it.)</p>
+    <p><span class="status">result</span> &nbsp;<strong>Skill synergy is real, and small.</strong> Rolling test on all blocks: penalty chosen on 2020-21 and 2021-22 only, then scored blind on 4,177 games from 2022-23 to 2026-27. The skill-pair terms cut held-out stint error by <strong>0.015%</strong> (95% CI +0.009% to +0.021%), and by <strong>0.025%</strong> (CI +0.014% to +0.036%) on stints with a player who recently changed teams: the IGGY use case. Offense × defense matchup terms add nothing beyond that. For scale, that's about a third of DUNCAN's whole stint-prediction edge over DARKO. (A first pass on every third block had the interval just touching zero; the full run settles it.)</p>
     <p>So the order of what matters for "how does he fit": <em>who</em> is on the floor (DUNCAN + the rotation model) first, <em>how their skills combine</em> second, at a heavily shrunk weight.</p>
     <p><span class="status">next</span> &nbsp;Rotation model (minutes, staggering, composition, closing lineups), validated on every trade-deadline and offseason move since 2020-21, plus the coach-moves test.</p>
     <p><span class="status">next</span> &nbsp;Team-style terms, then the port tool: pick a player and a team, get ΔWAR with the breakdown.</p>
@@ -329,7 +331,7 @@ a{color:var(--accent)}
 <!-- ============ HELP ============ -->
 <section id="help">
   <h2>Where you come in</h2>
-  <p class="sub">GroupWAR was yours too, so GroupWAR+ is shared work. The questions I'd most like your take on:</p>
+  <p class="sub">GroupWAR was yours too, so IGGY is shared work. The questions I'd most like your take on:</p>
   <div class="card"><p class="q">1. The rotation model.</p><p>Minutes and staggering are where most of the "relative" value comes from. Is a lineup-level exp-family model the right shape, or should it be sequential (substitution by substitution, like a coach actually makes them)? And the original GroupWAR graph, where edges were shared minutes, is basically \(P_T\) in disguise: worth reusing?</p></div>
   <div class="card"><p class="q">2. Is there a graph model worth reviving?</p><p>The GCN failed on one season with player-ID nodes. With seven seasons and BORIS skill vectors as node features (so it generalises to unseen pairs), does a GNN have a shot at beating the 72-term pairwise model? Or does the pairwise model already capture what a one-layer graph would?</p></div>
   <div class="card"><p class="q">3. What's the right test set?</p><p>Movers are the honest test, but there are only a few hundred a year. Offseason roster turnover at the team level (predict next year's net rating from the new roster) is a bigger sample and closer to how this would actually be used.</p></div>
