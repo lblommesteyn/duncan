@@ -201,13 +201,13 @@ a{color:var(--accent)}
   </ul>
 
   <h3>How it stacks up</h3>
-  <p>Rolling backtest over 6,057 games (2020-21 through 2025-26, 44 thirty-day blocks), both models calibrated the same way, compared with paired bootstrap intervals:</p>
+  <p>Rolling backtest over 6,057 games (2020-21 through 2025-26, 44 thirty-day blocks), both models calibrated the same way. These are <strong>given realized lineups</strong>: each game is scored from the stints that actually happened, which compares the ratings fairly but is not a pregame forecast. Intervals resample whole 30-day blocks:</p>
   <div class="tbl"><table>
     <tr><th>Test</th><th>DUNCAN</th><th>DARKO</th><th>Verdict</th></tr>
     <tr><td>Win log loss</td><td class="num">0.6178</td><td class="num">0.6143</td><td class="tie">Tie (CI spans 0)</td></tr>
     <tr><td>Game margin correlation</td><td class="num">0.438</td><td class="num">0.417</td><td class="win">DUNCAN (+0.01 to +0.03)</td></tr>
     <tr><td>Held-out stint R²</td><td class="num">0.00640</td><td class="num">0.00599</td><td class="win">DUNCAN</td></tr>
-    <tr><td>Stints with a player who just moved</td><td class="num">0.0034</td><td class="num">0.0027</td><td class="tie">DUNCAN ahead, CI includes 0</td></tr>
+    <tr><td>Stints with a player who just moved (movers identified from trades and signings at the cutoff)</td><td class="num">0.0033</td><td class="num">0.0024</td><td class="tie">DUNCAN ahead, CI includes 0</td></tr>
   </table></div>
   <p>(Stint R² is tiny for everyone: a 3-minute stint is mostly noise. What matters is the gap.)</p>
   <div class="callout"><strong>Live test.</strong> Since Nov 27, 2026, both models forecast every game before tip, twice a day (morning and after the evening injury report), committed to a repo before the game starts. The season-end verdict comes from those, not the backtest.</div>
@@ -215,7 +215,7 @@ a{color:var(--accent)}
   <h3>Where BORIS and BOWEN do feed DUNCAN: movers</h3>
   <p>As plain inputs, tracking never helped. But DUNCAN-2 handles players who change teams crudely: everyone gets pulled halfway back to their box prior. BOWEN says <em>why</em> a defensive rating doesn't fully travel (the scheme stays with the team), and BORIS says when an offensive role won't (the new team already has someone doing it). So each mover gets their own pull, with the average left unchanged:</p>
   <div class="card math">$$k^{\text{def}}_i = 0.5 - 0.15\, z\big(|S_{\text{new}} - S_{\text{old}}|\big),\qquad k^{\text{off}}_i = 0.5 - 0.15\, z\big(|p_i\!\cdot\!\text{occ}_{\text{new}} - p_i\!\cdot\!\text{occ}_{\text{old}}|\big)$$</div>
-  <p>\(S\) = the team's BOWEN scheme depth, \(p_i\) = his BORIS mix, occ = how much of each role the rest of the roster already covers. On the 2026 deadline and 2026 offseason (151 movers), the pre-declared version beats DUNCAN-2 on mover stints (95% CI of the gain above zero), stronger versions do better, and the reverse "placebo" version does significantly worse. Two events is a small test, so it's pre-registered as <strong>duncan-3</strong> and gets judged on the 2027 trade deadline with nothing retuned.</p>
+  <p>\(S\) = the team's BOWEN scheme depth, \(p_i\) = his BORIS mix, occ = how much of each role the rest of the roster already covers. On the 2026 deadline and 2026 offseason (151 movers), the pre-declared version beats DUNCAN-2 on mover stints (95% CI of the gain above zero), stronger versions do better, and the reverse "placebo" version does significantly worse. Two events is a small test, so it's pre-registered as <strong>duncan-3</strong> and gets judged on the 2027 trade deadline with nothing retuned. An audit found that this first test picked movers using their later playing time and used BOWEN and BORIS models trained partly on games after each cutoff; a corrected rerun (movers from trades and signings, tracking models trained only on earlier games) is in progress.</p>
 
   <h3>Things that didn't make it in</h3>
   <div class="grid2">
@@ -265,22 +265,22 @@ a{color:var(--accent)}
   <span class="tag t-bowen">BOWEN</span>
   <h2>Benchmark Of Where Each defender Needs-to-be</h2>
   <p class="sub" style="margin-bottom:8px">Named for Bruce Bowen, who was always where the Spurs' scheme needed him. (This model was briefly called DRAYMOND; FiveThirtyEight already has a 2019 defensive metric by that name.)</p>
-  <p class="sub">A transformer world model that separates <em>the scheme</em> (where the team wants him) from <em>execution</em> (whether he's there).</p>
+  <p class="sub">A transformer world model of <em>expected positioning</em> (where the scheme puts a defender) and <em>positioning deviation</em> (how far he actually is from that spot). Whether a deviation is a mistake is not yet validated; a human review of 100 possessions is set up to test it.</p>
 
   <h3>The setup</h3>
   <p>For defender <em>k</em> at each frame, the model sees everything <strong>except k's own position</strong>: the five attackers (position, velocity, who has the ball, a role descriptor), the ball, the other four defenders, the shot clock. It predicts where k should be as a 2-D Gaussian.</p>
   <p>The trick is a conditioning token. It carries a <strong>scheme code</strong>, an 8-dimensional VAE latent inferred from the whole possession of the <em>other four</em> defenders and the attackers (so one player can't define his own scheme), plus a team-season embedding. During training the token is randomly swapped for a learned "no scheme" token, so the same network also predicts the <strong>league-baseline</strong> spot.</p>
   <div class="card math">
-  $$\underbrace{\mu^{\text{scheme}}_{k,t} - \mu^{\text{league}}_{k,t}}_{\text{scheme shift (team)}} \qquad\qquad \underbrace{y_{k,t} - \mu^{\text{scheme}}_{k,t}}_{\text{execution gap (player)}}$$
+  $$\underbrace{\mu^{\text{scheme}}_{k,t} - \mu^{\text{league}}_{k,t}}_{\text{scheme shift (team)}} \qquad\qquad \underbrace{y_{k,t} - \mu^{\text{scheme}}_{k,t}}_{\text{positioning deviation (player)}}$$
   </div>
   <p>Cross-fitted: games are split in two, and each half is predicted by the model trained on the other.</p>
 
   <h3>What it found</h3>
   <ul>
     <li>Knowing the scheme helps: mean error 5.81 ft (league baseline) → 5.59 ft (with scheme).</li>
-    <li>Execution depth (too deep or too high vs the scheme spot) is a stable player trait: split-half r 0.83 / 0.72, season to season 0.75.</li>
-    <li><strong>The decomposition passes the mover test.</strong> When a player changes teams, his execution gap follows him (r 0.67) and his scheme shift follows the new team (r 0.90). That's the separation we wanted: scheme belongs to teams, execution belongs to players.</li>
-    <li>But as a rating input or a points value, execution gaps add nothing (value coefficients ≈ 0). So BOWEN is scouting, not rating: it tells you <em>how</em> a defender is different, not how many points that's worth.</li>
+    <li>Depth deviation (deeper or higher than the expected spot) is a stable player <em>tendency</em>: split-half r 0.83 / 0.72, season to season 0.75. Stable is not the same as good or bad, and the model has no player identity, so habit, role and assignment all end up in the deviation.</li>
+    <li>When a player changes teams, his deviation follows him (r 0.67). His expected scheme spot tracks the new team (r 0.89, even with him left out of the team average), but that is largely built into the model, which conditions on a team embedding, so it is not independent evidence.</li>
+    <li>As a rating input or a points value, deviations add nothing (value coefficients ≈ 0). So BOWEN describes <em>how</em> a defender positions differently from expectation; it does not yet show who defends better.</li>
   </ul>
 </section>
 
@@ -321,7 +321,7 @@ a{color:var(--accent)}
 
   <h3>Status</h3>
   <div id="gwstatus">
-    <p><span class="status">result</span> &nbsp;<strong>Skill synergy is real, and small.</strong> Rolling test on all blocks: penalty chosen on 2020-21 and 2021-22 only, then scored blind on 4,177 games from 2022-23 to 2026-27. The skill-pair terms cut held-out stint error by <strong>0.015%</strong> (95% CI +0.009% to +0.021%), and by <strong>0.025%</strong> (CI +0.014% to +0.036%) on stints with a player who recently changed teams: the IGGY use case. Offense × defense matchup terms add nothing beyond that. For scale, that's about a third of DUNCAN's whole stint-prediction edge over DARKO. (A first pass on every third block had the interval just touching zero; the full run settles it.)</p>
+    <p><span class="status">result</span> &nbsp;<strong>Skill synergy is real, and small.</strong> Rolling test on all blocks: penalty chosen on 2020-21 and 2021-22 only, then scored blind on 4,177 games from 2022-23 to 2026-27. The skill-pair terms cut held-out stint error by <strong>0.015%</strong> (95% CI +0.009% to +0.021%), and by <strong>0.025%</strong> (CI +0.014% to +0.036%) on stints with a player who recently changed teams: the IGGY use case. Offense × defense matchup terms add nothing beyond that. (A first pass on every third block had the interval just touching zero; the full run settles it, and it holds when whole 30-day blocks are resampled.) Like the backtest above, this is given realized lineups.</p>
     <p>So the order of what matters for "how does he fit": <em>who</em> is on the floor (DUNCAN + the rotation model) first, <em>how their skills combine</em> second, at a heavily shrunk weight.</p>
     <p><span class="status">next</span> &nbsp;Rotation model (minutes, staggering, composition, closing lineups), validated on every trade-deadline and offseason move since 2020-21, plus the coach-moves test.</p>
     <p><span class="status">next</span> &nbsp;Team-style terms, then the port tool: pick a player and a team, get ΔWAR with the breakdown.</p>
