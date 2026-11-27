@@ -59,6 +59,21 @@ section{padding:64px 0;border-bottom:1px solid var(--line)}
 ul{padding-left:20px;color:var(--ink2)} li{margin:4px 0}
 .math{overflow-x:auto;padding:4px 0}
 .katex{font-size:1.04em}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;max-width:100%}
+.flow{display:none}
+@media (max-width:600px){
+  .diagram{display:none}
+  .flow{display:grid;gap:8px;margin:16px 0}
+  .flow .n{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--ink2)}
+  .flow .n b{display:block;color:var(--ink)}
+  .flow .a{text-align:center;color:var(--muted);font-size:13px;line-height:1}
+  .flow .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  h2{font-size:24px}
+  section{padding:48px 0}
+  .card{padding:16px}
+  table{font-size:13.5px}
+  th,td{padding:8px 6px}
+}
 table{width:100%;border-collapse:collapse;font-size:14.5px;margin:12px 0}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
@@ -131,10 +146,10 @@ a{color:var(--accent)}
       <text x="314" y="96" fill="var(--ink2)">100 + WAR</text>
       <rect x="300" y="212" width="170" height="64" rx="10" fill="var(--surface)" stroke="var(--boris)" stroke-width="2"/>
       <text x="314" y="238" font-weight="700" fill="var(--boris)">BORIS</text>
-      <text x="314" y="258" fill="var(--ink2)">what role, possession by possession</text>
+      <text x="314" y="258" fill="var(--ink2)">role mix by possession</text>
       <rect x="300" y="286" width="170" height="64" rx="10" fill="var(--surface)" stroke="var(--draymond)" stroke-width="2"/>
       <text x="314" y="312" font-weight="700" fill="var(--draymond)">DRAYMOND</text>
-      <text x="314" y="332" fill="var(--ink2)">where a defender should be</text>
+      <text x="314" y="332" fill="var(--ink2)">defender positioning</text>
 
       <rect x="600" y="130" width="170" height="100" rx="10" fill="var(--surface)" stroke="var(--gw)" stroke-width="2"/>
       <text x="614" y="160" font-weight="700" fill="var(--gw)">GroupWAR+</text>
@@ -143,6 +158,14 @@ a{color:var(--accent)}
       <text x="614" y="216" fill="var(--ink2)">minutes he'd get</text>
     </g>
   </svg>
+  <div class="flow" aria-hidden="true">
+    <div class="pair"><div class="n"><b>Play-by-play + box</b>7 seasons, every stint</div><div class="n"><b>Player tracking</b>2025-26 + 2026-27</div></div>
+    <div class="a">↓</div>
+    <div class="n" style="border-color:var(--duncan)"><b style="color:var(--duncan)">DUNCAN</b>how good: points per 100 + WAR</div>
+    <div class="pair"><div class="n" style="border-color:var(--boris)"><b style="color:var(--boris)">BORIS</b>role mix by possession</div><div class="n" style="border-color:var(--draymond)"><b style="color:var(--draymond)">DRAYMOND</b>defender positioning</div></div>
+    <div class="a">↓</div>
+    <div class="n" style="border-color:var(--gw)"><b style="color:var(--gw)">GroupWAR+</b>what he's worth on team T, in the minutes he'd get</div>
+  </div>
   <p>The split matters. Tracking only exists for two seasons and, tested as an input to the rating, it never helped out of sample. So tracking <strong>describes</strong> players (BORIS, DRAYMOND) and the rating comes from what wins games: who was on the floor and what the score did.</p>
 </section>
 
@@ -272,10 +295,14 @@ a{color:var(--accent)}
   <h3>The model</h3>
   <p>The value of moving player <em>p</em> to team <em>T</em> is the change in T's expected margin over the minutes he'd play, in wins:</p>
   <div class="card math">
-  $$\Delta\text{WAR}(p\to T) = \frac{1}{\text{pts/win}}\sum_{\text{lineups } L} \Delta\text{poss}_L\,\Big[\underbrace{\textstyle\sum_{j\in L}\theta_j}_{\text{DUNCAN}} + \underbrace{\gamma^\top F(L)}_{\text{synergy}} + \underbrace{\delta^\top G(L,T)}_{\text{team style}}\Big]$$
+  $$\Delta\text{WAR}(p\to T) = \frac{\text{poss}_T}{\text{pts/win}}\sum_{L} \big(P_{T+p}(L) - P_T(L)\big)\,\Big[\underbrace{\textstyle\sum_{j\in L}\theta_j}_{\text{DUNCAN}} + \underbrace{\gamma^\top F(L)}_{\text{synergy}} + \underbrace{\delta^\top G(L,T)}_{\text{team style}}\Big]$$
   </div>
   <ol class="steps">
-    <li><strong>Slotting: whose minutes does he take?</strong> A minutes model for movers: his projected minutes, his DUNCAN rank on the new roster, and how much of the new team's rotation shares his role (BORIS mix). Minutes come out of the most similar, least valuable players. That makes the number <em>relative</em>: a +3 wing joining a team with a +3 wing gains less than joining a team playing a −2 there.</li>
+    <li><strong>Slotting: the coach's rotation model.</strong> Who plays, with whom, and when is a coaching decision, so it gets its own model. Every lineup \(L\) a team could put out gets a probability:
+      $$P_T(L)\ \propto\ \exp\Big(\sum_{i\in L} a_i \;+\; \sum_{i<j\in L} s_T(r_i,r_j) \;+\; c_T\big(\text{comp}(L)\big)\Big)$$
+      \(a_i\) is the player's minutes propensity (from his DUNCAN rank and role on that roster). \(s_T\) is the coach's <strong>stagger</strong> pattern between roles: two lead handlers kept apart so one is always on the floor, a star paired with bench units. \(c_T\) is the coach's <strong>composition</strong> rules: always a big, always a handler, how many shooters. Roles \(r_i\) are BORIS mixes, so the fingerprint applies to players the coach has never used. Fitted per team-season from stints, shrunk toward the league, with a split for quarter starts and closing lineups.
+      <br><br>Porting a player = add him to the roster, re-solve \(P_T\), and read off <strong>whose minutes he takes and which lineups he lands in</strong>. That's what makes the number <em>relative</em>: a +3 wing joining a team that already plays a +3 wing gains much less than joining one playing a −2 there, and a second lead handler is worth less to a coach who never staggers.
+      <br><br>Two checks before it's trusted: it has to predict movers' minutes and lineups on their new team better than "same minutes as before," and a coach's stagger fingerprint should follow the coach to a new team (the same test DRAYMOND's scheme passed).</li>
     <li><strong>Synergy: skills, not pairs.</strong> Each player gets 8 point-in-time skill dimensions (usage, 3PA rate, rim attempts, assists, offensive and defensive rebounds, blocks, steals), z-scored. For a unit of five with skill matrix \(Z\), the synergy features are every pairwise skill product over teammates:
       $$F_{kl}(L) = \sum_{i\ne j\in L} z_{ik}\,z_{jl} = S_k S_l - Q_{kl},\quad S=\textstyle\sum_i z_i,\ Q = Z^\top Z$$
       That's 36 terms for the offense unit and 36 for the defense, fitted jointly with the player ratings over seven seasons. These are pure interactions: main effects stay in DUNCAN. Things like "two high-usage players share one ball" (usage × usage, expected negative) or "shooters around a rim attacker" (3PA × rim, expected positive). This is the Maymin, Maymin &amp; Shen (2013) idea, run on far more data.</li>
@@ -288,7 +315,7 @@ a{color:var(--accent)}
   <h3>Status</h3>
   <div id="gwstatus">
     <p><span class="status">running</span> &nbsp;Synergy test on the rolling blocks: base vs skill-pair synergy vs synergy + offense×defense matchup terms, three penalty levels each.</p>
-    <p><span class="status">next</span> &nbsp;Minutes / slotting model, validated on every trade-deadline and offseason move since 2020-21.</p>
+    <p><span class="status">next</span> &nbsp;Rotation model (minutes, staggering, composition, closing lineups), validated on every trade-deadline and offseason move since 2020-21, plus the coach-moves test.</p>
     <p><span class="status">next</span> &nbsp;Team-style terms, then the port tool: pick a player and a team, get ΔWAR with the breakdown.</p>
   </div>
 </section>
@@ -297,7 +324,7 @@ a{color:var(--accent)}
 <section id="help">
   <h2>Where you come in</h2>
   <p class="sub">GroupWAR was yours too, so GroupWAR+ is shared work. The questions I'd most like your take on:</p>
-  <div class="card"><p class="q">1. Slotting.</p><p>Minutes are where most of the "relative" value comes from. Rank on the depth chart within role? A learned allocation from coaching history? Something from the original GroupWAR graph, where edges were actually shared minutes?</p></div>
+  <div class="card"><p class="q">1. The rotation model.</p><p>Minutes and staggering are where most of the "relative" value comes from. Is a lineup-level exp-family model the right shape, or should it be sequential (substitution by substitution, like a coach actually makes them)? And the original GroupWAR graph, where edges were shared minutes, is basically \(P_T\) in disguise: worth reusing?</p></div>
   <div class="card"><p class="q">2. Is there a graph model worth reviving?</p><p>The GCN failed on one season with player-ID nodes. With seven seasons and BORIS skill vectors as node features (so it generalises to unseen pairs), does a GNN have a shot at beating the 72-term pairwise model? Or does the pairwise model already capture what a one-layer graph would?</p></div>
   <div class="card"><p class="q">3. What's the right test set?</p><p>Movers are the honest test, but there are only a few hundred a year. Offseason roster turnover at the team level (predict next year's net rating from the new roster) is a bigger sample and closer to how this would actually be used.</p></div>
   <div class="card"><p class="q">4. Which synergies should exist?</p><p>A basketball prior on which skill pairs ought to matter would let us shrink the 72 terms toward something sensible instead of zero.</p></div>
