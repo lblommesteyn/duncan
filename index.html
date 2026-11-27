@@ -212,6 +212,11 @@ a{color:var(--accent)}
   <p>(Stint R² is tiny for everyone: a 3-minute stint is mostly noise. What matters is the gap.)</p>
   <div class="callout"><strong>Live test.</strong> Since Nov 27, 2026, both models forecast every game before tip, twice a day (morning and after the evening injury report), committed to a repo before the game starts. The season-end verdict comes from those, not the backtest.</div>
 
+  <h3>Where BORIS and DRAYMOND do feed DUNCAN: movers</h3>
+  <p>As plain inputs, tracking never helped. But DUNCAN-2 handles players who change teams crudely: everyone gets pulled halfway back to their box prior. DRAYMOND says <em>why</em> a defensive rating doesn't fully travel (the scheme stays with the team), and BORIS says when an offensive role won't (the new team already has someone doing it). So each mover gets their own pull, with the average left unchanged:</p>
+  <div class="card math">$$k^{\text{def}}_i = 0.5 - 0.15\, z\big(|S_{\text{new}} - S_{\text{old}}|\big),\qquad k^{\text{off}}_i = 0.5 - 0.15\, z\big(|p_i\!\cdot\!\text{occ}_{\text{new}} - p_i\!\cdot\!\text{occ}_{\text{old}}|\big)$$</div>
+  <p>\(S\) = the team's DRAYMOND scheme depth, \(p_i\) = his BORIS mix, occ = how much of each role the rest of the roster already covers. On the 2026 deadline and 2026 offseason (151 movers), the pre-declared version beats DUNCAN-2 on mover stints (95% CI of the gain above zero), stronger versions do better, and the reverse "placebo" version does significantly worse. Two events is a small test, so it's pre-registered as <strong>duncan-3</strong> and gets judged on the 2027 trade deadline with nothing retuned.</p>
+
   <h3>Things that didn't make it in</h3>
   <div class="grid2">
     <div class="card dead"><h4>Tracking as a prior</h4><p>Tracking features in the prior: no out-of-sample gain, two seasons of tracking either way.</p></div>
