@@ -314,7 +314,9 @@ a{color:var(--accent)}
 
   <h3>Status</h3>
   <div id="gwstatus">
-    <p><span class="status">running</span> &nbsp;Synergy test on the rolling blocks: base vs skill-pair synergy vs synergy + offense×defense matchup terms, three penalty levels each.</p>
+    <p><span class="status">first result</span> &nbsp;<strong>Skill synergy is small.</strong> On 15 rolling blocks (penalty tuned on 2020-22, scored blind on 1,257 games from 2022-23 to 2026-27), the skill-pair terms cut held-out stint error by 0.016% (95% CI −0.001% to +0.033%), and by 0.027% on stints with a recent mover (CI −0.004% to +0.062%). Offense × defense matchup terms add nothing. Lighter shrinkage made things worse, so whatever synergy exists is heavily regularised. That's small, but not trivially so: about 40% of DUNCAN's whole stint-prediction edge over DARKO.</p>
+    <p><span class="status">running</span> &nbsp;The same test on all 44 blocks with heavier penalties, to see if the interval clears zero.</p>
+    <p>Takeaway so far: once the ratings are right, <em>who</em> is on the floor matters far more than <em>how their skills combine</em>. That puts the weight of GroupWAR+ on the rotation model.</p>
     <p><span class="status">next</span> &nbsp;Rotation model (minutes, staggering, composition, closing lineups), validated on every trade-deadline and offseason move since 2020-21, plus the coach-moves test.</p>
     <p><span class="status">next</span> &nbsp;Team-style terms, then the port tool: pick a player and a team, get ΔWAR with the breakdown.</p>
   </div>
