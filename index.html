@@ -299,7 +299,7 @@ a{color:var(--accent)}
   </div>
   <ol class="steps">
     <li><strong>Slotting: the coach's rotation model.</strong> Who plays, with whom, and when is a coaching decision, so it gets its own model. Every lineup \(L\) a team could put out gets a probability:
-      $$P_T(L)\ \propto\ \exp\Big(\sum_{i\in L} a_i \;+\; \sum_{i<j\in L} s_T(r_i,r_j) \;+\; c_T\big(\text{comp}(L)\big)\Big)$$
+      $$P_T(L)\ \propto\ \exp\Big(\sum_{i\in L} a_i \;+\; \sum_{i&lt;j\in L} s_T(r_i,r_j) \;+\; c_T\big(\text{comp}(L)\big)\Big)$$
       \(a_i\) is the player's minutes propensity (from his DUNCAN rank and role on that roster). \(s_T\) is the coach's <strong>stagger</strong> pattern between roles: two lead handlers kept apart so one is always on the floor, a star paired with bench units. \(c_T\) is the coach's <strong>composition</strong> rules: always a big, always a handler, how many shooters. Roles \(r_i\) are BORIS mixes, so the fingerprint applies to players the coach has never used. Fitted per team-season from stints, shrunk toward the league, with a split for quarter starts and closing lineups.
       <br><br>Porting a player = add him to the roster, re-solve \(P_T\), and read off <strong>whose minutes he takes and which lineups he lands in</strong>. That's what makes the number <em>relative</em>: a +3 wing joining a team that already plays a +3 wing gains much less than joining one playing a −2 there, and a second lead handler is worth less to a coach who never staggers.
       <br><br>Two checks before it's trusted: it has to predict movers' minutes and lineups on their new team better than "same minutes as before," and a coach's stagger fingerprint should follow the coach to a new team (the same test DRAYMOND's scheme passed).</li>
