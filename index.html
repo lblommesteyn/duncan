@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DUNCAN, BORIS, DRAYMOND, GroupWAR+</title>
+<meta name="description" content="How the court-model NBA stack works: DUNCAN player ratings, BORIS fluid archetypes, DRAYMOND defensive world model, and GroupWAR+ fit.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbfaf7;--surface:#ffffff;--ink:#1b1d22;--ink2:#4a4f5a;--muted:#7a7f8a;--line:#e5e2db;
+  --accent:#c2410c;--accent-soft:#fdf0e8;
+  --duncan:#2563eb;--boris:#0d9488;--draymond:#7c3aed;--gw:#c2410c;
+  --good:#15803d;--bad:#b91c1c;--code:#f3f1ec;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121317;--surface:#1a1c21;--ink:#ecebe8;--ink2:#b8bac0;--muted:#8a8d96;--line:#2c2e35;
+  --accent:#fb923c;--accent-soft:#2a1d14;
+  --duncan:#60a5fa;--boris:#2dd4bf;--draymond:#a78bfa;--gw:#fb923c;
+  --good:#4ade80;--bad:#f87171;--code:#22242a;
+}}
+:root[data-theme="dark"]{
+  --bg:#121317;--surface:#1a1c21;--ink:#ecebe8;--ink2:#b8bac0;--muted:#8a8d96;--line:#2c2e35;
+  --accent:#fb923c;--accent-soft:#2a1d14;
+  --duncan:#60a5fa;--boris:#2dd4bf;--draymond:#a78bfa;--gw:#fb923c;
+  --good:#4ade80;--bad:#f87171;--code:#22242a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+header.hero{padding:72px 0 40px;border-bottom:1px solid var(--line)}
+.kicker{font:500 13px/1 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.1;margin:14px 0 18px;letter-spacing:-.02em}
+h2{font-size:28px;letter-spacing:-.01em;margin:0 0 6px;line-height:1.2}
+h3{font-size:18px;margin:32px 0 8px}
+p{margin:0 0 16px;color:var(--ink2)}
+p strong,li strong{color:var(--ink)}
+.lede{font-size:19px;color:var(--ink2)}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px 20px;scrollbar-width:none}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.toc a:hover{color:var(--ink);border-color:var(--ink2)}
+section{padding:64px 0;border-bottom:1px solid var(--line)}
+.tag{display:inline-block;font:600 12px/1 'JetBrains Mono',monospace;letter-spacing:.06em;padding:6px 9px;border-radius:6px;margin-bottom:14px;color:#fff}
+.t-duncan{background:var(--duncan)}.t-boris{background:var(--boris)}.t-draymond{background:var(--draymond)}.t-gw{background:var(--gw)}
+.sub{color:var(--muted);font-size:15px;margin-bottom:24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:20px 0}
+.card h4{margin:0 0 8px;font-size:15px}
+.card p:last-child,.card ul:last-child{margin-bottom:0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:20px 0}
+.steps li{counter-increment:s;position:relative;padding:0 0 18px 44px;color:var(--ink2)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 13px Inter;background:var(--accent-soft);color:var(--accent)}
+ul{padding-left:20px;color:var(--ink2)} li{margin:4px 0}
+.math{overflow-x:auto;padding:4px 0}
+.katex{font-size:1.04em}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin:12px 0}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+td.num{font-family:'JetBrains Mono',monospace;font-size:13.5px;white-space:nowrap}
+.tbl{overflow-x:auto}
+.win{color:var(--good);font-weight:600}.loss{color:var(--bad);font-weight:600}.tie{color:var(--muted);font-weight:600}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin:22px 0;color:var(--ink2)}
+.callout strong{color:var(--ink)}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--code);padding:2px 5px;border-radius:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}}
+.dead{opacity:.85}
+.dead h4::before{content:"✕ ";color:var(--bad)}
+.alive h4::before{content:"✓ ";color:var(--good)}
+svg text{font-family:Inter,sans-serif}
+.diagram{width:100%;height:auto;display:block;margin:10px 0 4px}
+.mix{margin:14px 0}
+.mixrow{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;margin:8px 0;font-size:14px}
+@media (max-width:560px){.mixrow{grid-template-columns:1fr}}
+.bar{display:flex;height:22px;border-radius:5px;overflow:hidden;gap:2px;background:var(--surface)}
+.bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:13px;color:var(--ink2);margin-top:10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.status{display:inline-block;font:600 12px 'JetBrains Mono',monospace;padding:4px 8px;border-radius:5px;background:var(--code);color:var(--ink2)}
+footer{padding:40px 0 70px;color:var(--muted);font-size:14px}
+a{color:var(--accent)}
+.q{font-weight:600;color:var(--ink)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">court-model · Nov 2026</div>
+    <h1>DUNCAN, BORIS, DRAYMOND,<br>and GroupWAR+</h1>
+    <p class="lede">How the NBA stack works, written for Jaden. One rating (DUNCAN), two tracking models that describe how players play (BORIS for offense and defense roles, DRAYMOND for defensive positioning), and the GroupWAR successor that asks what a player is worth <em>on a specific team</em>.</p>
+    <p>Everything here is judged out of sample. Where an idea didn't survive that, the page says so; the dead ends are as informative as the wins.</p>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#map">The map</a><a href="#duncan">DUNCAN</a><a href="#boris">BORIS</a><a href="#draymond">DRAYMOND</a><a href="#groupwar">GroupWAR+</a><a href="#help">Where you come in</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ============ MAP ============ -->
+<section id="map">
+  <h2>The map</h2>
+  <p class="sub">Four models, two data sources, one rule: a feature goes into the rating only if it improves prediction on games the model hasn't seen.</p>
+  <svg class="diagram" viewBox="0 0 780 360" role="img" aria-label="Data flows from play-by-play and box scores into DUNCAN, and from tracking into BORIS and DRAYMOND; all three feed GroupWAR+.">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--muted)"/></marker></defs>
+    <g fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar)">
+      <path d="M180,70 H300"/><path d="M180,250 H300"/><path d="M180,250 C240,250 240,310 300,310"/>
+      <path d="M470,70 C560,70 560,170 600,170"/><path d="M470,250 C540,250 560,190 600,185"/><path d="M470,310 C560,310 570,210 600,200"/>
+    </g>
+    <g font-size="13">
+      <rect x="10" y="30" width="170" height="80" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="24" y="58" font-weight="600" fill="var(--ink)">Play-by-play + box</text>
+      <text x="24" y="78" fill="var(--muted)">7 seasons, every stint</text>
+      <text x="24" y="96" fill="var(--muted)">~8,600 games</text>
+      <rect x="10" y="210" width="170" height="80" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="24" y="238" font-weight="600" fill="var(--ink)">Player tracking</text>
+      <text x="24" y="258" fill="var(--muted)">25 Hz positions, ball</text>
+      <text x="24" y="276" fill="var(--muted)">2025-26 + 2026-27</text>
+
+      <rect x="300" y="30" width="170" height="80" rx="10" fill="var(--surface)" stroke="var(--duncan)" stroke-width="2"/>
+      <text x="314" y="58" font-weight="700" fill="var(--duncan)">DUNCAN</text>
+      <text x="314" y="78" fill="var(--ink2)">how good: points per</text>
+      <text x="314" y="96" fill="var(--ink2)">100 + WAR</text>
+      <rect x="300" y="212" width="170" height="64" rx="10" fill="var(--surface)" stroke="var(--boris)" stroke-width="2"/>
+      <text x="314" y="238" font-weight="700" fill="var(--boris)">BORIS</text>
+      <text x="314" y="258" fill="var(--ink2)">what role, possession by possession</text>
+      <rect x="300" y="286" width="170" height="64" rx="10" fill="var(--surface)" stroke="var(--draymond)" stroke-width="2"/>
+      <text x="314" y="312" font-weight="700" fill="var(--draymond)">DRAYMOND</text>
+      <text x="314" y="332" fill="var(--ink2)">where a defender should be</text>
+
+      <rect x="600" y="130" width="170" height="100" rx="10" fill="var(--surface)" stroke="var(--gw)" stroke-width="2"/>
+      <text x="614" y="160" font-weight="700" fill="var(--gw)">GroupWAR+</text>
+      <text x="614" y="180" fill="var(--ink2)">what he's worth</text>
+      <text x="614" y="198" fill="var(--ink2)">on team T, in the</text>
+      <text x="614" y="216" fill="var(--ink2)">minutes he'd get</text>
+    </g>
+  </svg>
+  <p>The split matters. Tracking only exists for two seasons and, tested as an input to the rating, it never helped out of sample. So tracking <strong>describes</strong> players (BORIS, DRAYMOND) and the rating comes from what wins games: who was on the floor and what the score did.</p>
+</section>
+
+<!-- ============ DUNCAN ============ -->
+<section id="duncan">
+  <span class="tag t-duncan">DUNCAN</span>
+  <h2>Daily-Updated, Noise-Cancelled Adjusted Net</h2>
+  <p class="sub">A player rating in points per 100 possessions, offense and defense separately. Same family as RPM, EPM, LEBRON and DARKO: plus-minus regression shrunk toward a box-score prior.</p>
+
+  <h3>The idea in one paragraph</h3>
+  <p>Split every game into <strong>stints</strong>: stretches where the same ten players are on the floor. In each stint the offense scores some number of points per 100 possessions. Model that as an intercept plus the five offensive players' offense ratings plus the five defenders' defense ratings, and solve for everyone's ratings at once. With ~490k stint rows and players who share the floor constantly, this is badly underdetermined, so it's a <strong>ridge regression</strong>, and instead of shrinking toward zero it shrinks toward what the box score says each player should be.</p>
+
+  <h3>Four ingredients</h3>
+  <ol class="steps">
+    <li><strong>Half-strength luck removal.</strong> Three-point and free-throw makes are mostly noise at the stint level. Each stint's 3PM and FTM are pulled halfway toward what the shooters on the floor would be expected to make, from their own earlier shooting (shrunk to league average with 300 pseudo-attempts for threes, 100 for free throws). Full removal tested worse than half.</li>
+    <li><strong>A box-score prior refit every day.</strong> At each cutoff, regress the plain stint ratings on box-score rates (points, attempts, rebounds, assists, steals, blocks, turnovers, fouls, minutes); that regression's prediction for each player is the prior \(m_i\). Point-in-time only: nothing after the cutoff is used.</li>
+    <li><strong>Recency weighting.</strong> Each stint counts \(2^{-\text{age}/365}\): a year-old stint counts half.</li>
+    <li><strong>Shrinkage tuned on what travels.</strong> \(\lambda = 3000\), chosen jointly on game results and held-out stint prediction. Players who just changed teams keep only half their distance from the prior, because part of any lineup rating is the old team's system.</li>
+  </ol>
+
+  <div class="card math">
+  $$\tilde y_s = y_s - \tfrac12\cdot 100\cdot\frac{3\,(3PM_s - \sum_j 3PA_{js}\,\hat p_{3,j}) + (FTM_s - \sum_j FTA_{js}\,\hat p_{FT,j})}{\text{poss}_s}$$
+  $$\hat\theta = \arg\min_\theta \sum_s w_s\, 2^{-\text{age}_s/365}\Big(\tilde y_s - b_0 - b_h h_s - \sum_{j\in\text{off}} o_j - \sum_{j\in\text{def}} d_j\Big)^2 + \lambda\,\lVert\theta - m\rVert^2$$
+  $$\text{movers: }\ \theta_i \leftarrow m_i + \tfrac12(\hat\theta_i - m_i)$$
+  </div>
+
+  <h3>The DUNCAN score and WAR</h3>
+  <p>The published number per player:</p>
+  <ul>
+    <li><strong>O-DUNCAN / D-DUNCAN / DUNCAN</strong>: points per 100 above an average player (defense flipped so + is good; net = O + D).</li>
+    <li><strong>WAR</strong>: \((\text{DUNCAN} - \text{replacement}) \times \text{possessions}/100 \,/\, \text{points per win}\). Replacement level (−1.7) is the average player outside the top 390 by possessions (the minimum-contract pool). Points per win (36.0) is fitted from 210 team-seasons, not borrowed from a rule of thumb.</li>
+    <li>A rest-of-season projection from recent minutes, so every player has a season-total WAR. Right now Jokić projects ~15 wins and Wembanyama ~15.</li>
+  </ul>
+
+  <h3>How it stacks up</h3>
+  <p>Rolling backtest over 6,057 games (2020-21 through 2025-26, 44 thirty-day blocks), both models calibrated the same way, compared with paired bootstrap intervals:</p>
+  <div class="tbl"><table>
+    <tr><th>Test</th><th>DUNCAN</th><th>DARKO</th><th>Verdict</th></tr>
+    <tr><td>Win log loss</td><td class="num">0.6178</td><td class="num">0.6143</td><td class="tie">Tie (CI spans 0)</td></tr>
+    <tr><td>Game margin correlation</td><td class="num">0.438</td><td class="num">0.417</td><td class="win">DUNCAN (+0.01 to +0.03)</td></tr>
+    <tr><td>Held-out stint R²</td><td class="num">0.00640</td><td class="num">0.00599</td><td class="win">DUNCAN</td></tr>
+    <tr><td>Stints with a player who just moved</td><td class="num">0.0034</td><td class="num">0.0027</td><td class="tie">DUNCAN ahead, CI includes 0</td></tr>
+  </table></div>
+  <p>(Stint R² is tiny for everyone: a 3-minute stint is mostly noise. What matters is the gap.)</p>
+  <div class="callout"><strong>Live test.</strong> Since Nov 27, 2026, both models forecast every game before tip, twice a day (morning and after the evening injury report), committed to a repo before the game starts. The season-end verdict comes from those, not the backtest.</div>
+
+  <h3>Things that didn't make it in</h3>
+  <div class="grid2">
+    <div class="card dead"><h4>Tracking as a prior</h4><p>Tracking features in the prior: no out-of-sample gain, two seasons of tracking either way.</p></div>
+    <div class="card dead"><h4>Kalman / skill drift</h4><p>Letting ratings drift as a state-space model: no better than recency weighting.</p></div>
+    <div class="card dead"><h4>Bio / draft prior</h4><p>Age, wingspan, draft slot for thin-sample players: no gain.</p></div>
+    <div class="card dead"><h4>Shot-quality luck</h4><p>Removing shot-making luck on all field goals, not just 3s and FTs: worse.</p></div>
+  </div>
+</section>
+
+<!-- ============ BORIS ============ -->
+<section id="boris">
+  <span class="tag t-boris">BORIS</span>
+  <h2>Blended Occupation of Roles, In Sequence</h2>
+  <p class="sub">Archetypes as a mix, not a label. A player isn't "a stretch big"; he's a stretch big on 40% of possessions and something else on the rest, and the mix moves with who's next to him.</p>
+
+  <h3>How it works</h3>
+  <ol class="steps">
+    <li><strong>Cut tracking into half-court possessions.</strong> Ball holder = nearest player within 4 ft of a ball below 8 ft. A possession is a run where every holder is on one team, cropped to the half-court part, kept if it lasts 4+ seconds.</li>
+    <li><strong>Describe each player on each possession.</strong> Offense: on-ball share, touches, distance to ball and to the rim, time in the paint / corners / above the break, time near the ball handler (screens, handoffs), speed. Defense: distance to own rim, paint share, time as the handler's nearest defender, distance to nearest attacker, how often he's between his man and the basket, speed.</li>
+    <li><strong>Cluster the player-possessions</strong> with a Gaussian mixture: 6 offensive and 5 defensive archetypes. Every possession gets soft membership probabilities.</li>
+    <li><strong>A player = his average membership</strong>, and the same split by season, by month, with and without each main teammate, and with or without another ball-dominant teammate on the floor. Plus "stickiness": how often he stays in the same archetype on his next possession.</li>
+  </ol>
+
+  <div class="card">
+    <h4>Offensive mixes, 2025-27</h4>
+    <div class="mix" id="mix"></div>
+    <div class="legend" id="mixlegend"></div>
+  </div>
+
+  <div class="tbl"><table>
+    <tr><th>Offense</th><th>Defense</th></tr>
+    <tr><td>One-touch swing · Second-side creator · Interior off-ball · Spacer · Interior hub · Lead handler</td>
+        <td>Low man / interior help · Ball pressure · Rim protector · Perimeter stay-home · Point-of-attack contain</td></tr>
+  </table></div>
+
+  <h3>What holds up</h3>
+  <ul>
+    <li><strong>The mixes are real.</strong> Odd-game vs even-game split-half correlation of each archetype share: 0.74 to 0.97.</li>
+    <li><strong>Teammate shifts are mostly not.</strong> "He becomes more of a spacer next to X" replicates weakly within a season (r 0.13 to 0.47) and mostly vanishes across seasons. The exceptions that partly carry over: the lead-handler share (r 0.29) and the spacer share (r 0.17). Everything else is roughly zero.</li>
+    <li>BORIS is <strong>descriptive</strong>. It doesn't go into DUNCAN. Its likely job is in GroupWAR+, as the vocabulary for "how would he slot in."</li>
+  </ul>
+</section>
+
+<!-- ============ DRAYMOND ============ -->
+<section id="draymond">
+  <span class="tag t-draymond">DRAYMOND</span>
+  <h2>Where should this defender be?</h2>
+  <p class="sub">A transformer world model that separates <em>the scheme</em> (where the team wants him) from <em>execution</em> (whether he's there).</p>
+
+  <h3>The setup</h3>
+  <p>For defender <em>k</em> at each frame, the model sees everything <strong>except k's own position</strong>: the five attackers (position, velocity, who has the ball, a role descriptor), the ball, the other four defenders, the shot clock. It predicts where k should be as a 2-D Gaussian.</p>
+  <p>The trick is a conditioning token. It carries a <strong>scheme code</strong>, an 8-dimensional VAE latent inferred from the whole possession of the <em>other four</em> defenders and the attackers (so one player can't define his own scheme), plus a team-season embedding. During training the token is randomly swapped for a learned "no scheme" token, so the same network also predicts the <strong>league-baseline</strong> spot.</p>
+  <div class="card math">
+  $$\underbrace{\mu^{\text{scheme}}_{k,t} - \mu^{\text{league}}_{k,t}}_{\text{scheme shift (team)}} \qquad\qquad \underbrace{y_{k,t} - \mu^{\text{scheme}}_{k,t}}_{\text{execution gap (player)}}$$
+  </div>
+  <p>Cross-fitted: games are split in two, and each half is predicted by the model trained on the other.</p>
+
+  <h3>What it found</h3>
+  <ul>
+    <li>Knowing the scheme helps: mean error 5.81 ft (league baseline) → 5.59 ft (with scheme).</li>
+    <li>Execution depth (too deep or too high vs the scheme spot) is a stable player trait: split-half r 0.83 / 0.72, season to season 0.75.</li>
+    <li><strong>The decomposition passes the mover test.</strong> When a player changes teams, his execution gap follows him (r 0.67) and his scheme shift follows the new team (r 0.90). That's the separation we wanted: scheme belongs to teams, execution belongs to players.</li>
+    <li>But as a rating input or a points value, execution gaps add nothing (value coefficients ≈ 0). So DRAYMOND is scouting, not rating: it tells you <em>how</em> a defender is different, not how many points that's worth.</li>
+  </ul>
+</section>
+
+<!-- ============ GROUPWAR+ ============ -->
+<section id="groupwar">
+  <span class="tag t-gw">GroupWAR+</span>
+  <h2>What is he worth on <em>this</em> team?</h2>
+  <p class="sub">DUNCAN answers "how good is he in a vacuum." GroupWAR+ answers the question front offices actually ask: if he joins team T, how many wins does T gain, given who he'd play with, whose minutes he'd take, and how T plays.</p>
+
+  <h3>What we learned from GroupWAR</h3>
+  <div class="grid2">
+    <div class="card dead"><h4>The graph didn't add signal</h4><p>The v3 rebuild: the GCN did no better than additive ratings. In GroupWAR-T, scrambling the lineup graph gave identical results, so all the gain came from player values.</p></div>
+    <div class="card dead"><h4>Pair effects are noise</h4><p>"A plays better with B," estimated per pair: season-to-season r = −0.06.</p></div>
+    <div class="card alive"><h4>Player values travel</h4><p>Ratings + a multi-season prior + tracking-informed values: that part was real, and lives on in DUNCAN.</p></div>
+    <div class="card alive"><h4>Fit has to be low-dimensional</h4><p>One season can't identify per-pair or per-graph structure. Seven seasons <em>can</em> identify a few dozen skill-interaction terms.</p></div>
+  </div>
+
+  <h3>The model</h3>
+  <p>The value of moving player <em>p</em> to team <em>T</em> is the change in T's expected margin over the minutes he'd play, in wins:</p>
+  <div class="card math">
+  $$\Delta\text{WAR}(p\to T) = \frac{1}{\text{pts/win}}\sum_{\text{lineups } L} \Delta\text{poss}_L\,\Big[\underbrace{\textstyle\sum_{j\in L}\theta_j}_{\text{DUNCAN}} + \underbrace{\gamma^\top F(L)}_{\text{synergy}} + \underbrace{\delta^\top G(L,T)}_{\text{team style}}\Big]$$
+  </div>
+  <ol class="steps">
+    <li><strong>Slotting: whose minutes does he take?</strong> A minutes model for movers: his projected minutes, his DUNCAN rank on the new roster, and how much of the new team's rotation shares his role (BORIS mix). Minutes come out of the most similar, least valuable players. That makes the number <em>relative</em>: a +3 wing joining a team with a +3 wing gains less than joining a team playing a −2 there.</li>
+    <li><strong>Synergy: skills, not pairs.</strong> Each player gets 8 point-in-time skill dimensions (usage, 3PA rate, rim attempts, assists, offensive and defensive rebounds, blocks, steals), z-scored. For a unit of five with skill matrix \(Z\), the synergy features are every pairwise skill product over teammates:
+      $$F_{kl}(L) = \sum_{i\ne j\in L} z_{ik}\,z_{jl} = S_k S_l - Q_{kl},\quad S=\textstyle\sum_i z_i,\ Q = Z^\top Z$$
+      That's 36 terms for the offense unit and 36 for the defense, fitted jointly with the player ratings over seven seasons. These are pure interactions: main effects stay in DUNCAN. Things like "two high-usage players share one ball" (usage × usage, expected negative) or "shooters around a rim attacker" (3PA × rim, expected positive). This is the Maymin, Maymin &amp; Shen (2013) idea, run on far more data.</li>
+    <li><strong>Team style.</strong> The player's role × the team's style: pace, shot mix, and for the tracking seasons, DRAYMOND's scheme code for how the team defends.</li>
+  </ol>
+
+  <h3>The rule</h3>
+  <div class="callout">Each term ships only if it beats <strong>"DUNCAN + slotting alone"</strong> out of sample. Synergy penalties are tuned on 2020-21 and 2021-22 only; 2022-23 through 2026-27 are scored blind, with a separate score on stints involving players who just changed teams (the case GroupWAR+ exists for). If a term doesn't clear zero, it's left out and the page says so.</div>
+
+  <h3>Status</h3>
+  <div id="gwstatus">
+    <p><span class="status">running</span> &nbsp;Synergy test on the rolling blocks: base vs skill-pair synergy vs synergy + offense×defense matchup terms, three penalty levels each.</p>
+    <p><span class="status">next</span> &nbsp;Minutes / slotting model, validated on every trade-deadline and offseason move since 2020-21.</p>
+    <p><span class="status">next</span> &nbsp;Team-style terms, then the port tool: pick a player and a team, get ΔWAR with the breakdown.</p>
+  </div>
+</section>
+
+<!-- ============ HELP ============ -->
+<section id="help">
+  <h2>Where you come in</h2>
+  <p class="sub">GroupWAR was yours too, so GroupWAR+ is shared work. The questions I'd most like your take on:</p>
+  <div class="card"><p class="q">1. Slotting.</p><p>Minutes are where most of the "relative" value comes from. Rank on the depth chart within role? A learned allocation from coaching history? Something from the original GroupWAR graph, where edges were actually shared minutes?</p></div>
+  <div class="card"><p class="q">2. Is there a graph model worth reviving?</p><p>The GCN failed on one season with player-ID nodes. With seven seasons and BORIS skill vectors as node features (so it generalises to unseen pairs), does a GNN have a shot at beating the 72-term pairwise model? Or does the pairwise model already capture what a one-layer graph would?</p></div>
+  <div class="card"><p class="q">3. What's the right test set?</p><p>Movers are the honest test, but there are only a few hundred a year. Offseason roster turnover at the team level (predict next year's net rating from the new roster) is a bigger sample and closer to how this would actually be used.</p></div>
+  <div class="card"><p class="q">4. Which synergies should exist?</p><p>A basketball prior on which skill pairs ought to matter would let us shrink the 72 terms toward something sensible instead of zero.</p></div>
+</section>
+
+</main>
+
+<footer><div class="wrap">Luke Blommesteyn · court-model · Ratings use NBA play-by-play, box scores and player tracking. DARKO comparisons use DARKO's public daily ratings.</div></footer>
+
+<script>
+const OFF=['One-touch swing','Second-side creator','Interior off-ball','Spacer','Interior hub','Lead handler'];
+const COL=['#2563eb','#7c3aed','#0d9488','#65a30d','#d97706','#dc2626'];
+const MIX=[
+ ['Shai Gilgeous-Alexander',[0.242,0.022,0.126,0.195,0.095,0.320]],
+ ['Stephen Curry',[0.232,0.039,0.153,0.275,0.076,0.225]],
+ ['Draymond Green',[0.208,0.065,0.191,0.225,0.179,0.132]],
+ ['Rudy Gobert',[0.118,0.004,0.490,0.115,0.253,0.019]]];
+const box=document.getElementById('mix');
+MIX.forEach(([n,m])=>{
+  const r=document.createElement('div');r.className='mixrow';
+  const l=document.createElement('div');l.textContent=n;r.appendChild(l);
+  const b=document.createElement('div');b.className='bar';
+  m.forEach((v,i)=>{const s=document.createElement('span');s.style.width=(v*100)+'%';s.style.background=COL[i];s.title=OFF[i]+': '+Math.round(v*100)+'%';b.appendChild(s)});
+  r.appendChild(b);box.appendChild(r);
+});
+const lg=document.getElementById('mixlegend');
+OFF.forEach((n,i)=>{const s=document.createElement('span');s.innerHTML='<i style="background:'+COL[i]+'"></i>';s.appendChild(document.createTextNode(n));lg.appendChild(s)});
+</script>
+</body>
+</html>
