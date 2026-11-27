@@ -314,9 +314,8 @@ a{color:var(--accent)}
 
   <h3>Status</h3>
   <div id="gwstatus">
-    <p><span class="status">first result</span> &nbsp;<strong>Skill synergy is small.</strong> On 15 rolling blocks (penalty tuned on 2020-22, scored blind on 1,257 games from 2022-23 to 2026-27), the skill-pair terms cut held-out stint error by 0.016% (95% CI −0.001% to +0.033%), and by 0.027% on stints with a recent mover (CI −0.004% to +0.062%). Offense × defense matchup terms add nothing. Lighter shrinkage made things worse, so whatever synergy exists is heavily regularised. That's small, but not trivially so: about 40% of DUNCAN's whole stint-prediction edge over DARKO.</p>
-    <p><span class="status">running</span> &nbsp;The same test on all 44 blocks with heavier penalties, to see if the interval clears zero.</p>
-    <p>Takeaway so far: once the ratings are right, <em>who</em> is on the floor matters far more than <em>how their skills combine</em>. That puts the weight of GroupWAR+ on the rotation model.</p>
+    <p><span class="status">result</span> &nbsp;<strong>Skill synergy is real, and small.</strong> Rolling test on all blocks: penalty chosen on 2020-21 and 2021-22 only, then scored blind on 4,177 games from 2022-23 to 2026-27. The skill-pair terms cut held-out stint error by <strong>0.015%</strong> (95% CI +0.009% to +0.021%), and by <strong>0.025%</strong> (CI +0.014% to +0.036%) on stints with a player who recently changed teams: the GroupWAR+ use case. Offense × defense matchup terms add nothing beyond that. For scale, that's about a third of DUNCAN's whole stint-prediction edge over DARKO. (A first pass on every third block had the interval just touching zero; the full run settles it.)</p>
+    <p>So the order of what matters for "how does he fit": <em>who</em> is on the floor (DUNCAN + the rotation model) first, <em>how their skills combine</em> second, at a heavily shrunk weight.</p>
     <p><span class="status">next</span> &nbsp;Rotation model (minutes, staggering, composition, closing lineups), validated on every trade-deadline and offseason move since 2020-21, plus the coach-moves test.</p>
     <p><span class="status">next</span> &nbsp;Team-style terms, then the port tool: pick a player and a team, get ΔWAR with the breakdown.</p>
   </div>
