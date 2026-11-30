@@ -164,7 +164,29 @@ a{color:var(--accent)}
     <li><strong>Tracking input format</strong> for the 2015-16 SportVU conversion: <a href="https://github.com/lblommesteyn/groupWAR/blob/court-model/TRACKING_FORMAT.md">TRACKING_FORMAT.md</a>. Converted data drops straight into the BORIS, help and possession code.</li>
     <li><strong>Two papers:</strong> IGGY on public play-by-play and box data, and archetypes / how players move on the 2015 SportVU data. Which goes first depends on whether archetypes end up helping IGGY (so far roles haven't).</li>
   </ul>
+
+  <h3>9. Everything else (smaller pieces, checks and setup)</h3>
+  <p class="sub">One or two lines each, roughly newest first.</p>
+  <ul>
+    <li><strong>BOWEN v2/v3.</strong> Training only on live-ball frames changes nothing. A three-option mixture head (e.g. sink vs stay home) is a much better distribution (−0.31 nats per frame), but its single best guess misses badly in the tail. A team / team-season / defender hierarchy helps almost entirely through the defender level. Perimeter stay-home depth is still the main failure.</li>
+    <li><strong>BOWEN prospective test</strong> (pre-registered, weights frozen and hashed): will be scored once on 150 new live games (about two weeks), without looking at errors before then.</li>
+    <li><strong>BOWEN human review:</strong> a blinded 100-possession set to check whether big positioning deviations are actually mistakes. Until that's done the page calls them "deviations", not errors.</li>
+    <li><strong>IGGY shadow forecast</strong> (pre-registered): will IGGY's minutes give better pregame win probabilities than the live rule (DARKO minutes × injury status)? Set up, switched on once the minutes model is frozen on the PC.</li>
+    <li><strong>Pregame availability benchmark</strong> (pre-registered, not run): the same question using only the injury report published before tip, on past seasons.</li>
+    <li><strong>EPV decision credit:</strong> splits each possession's value into credit for moves (passes, drives) vs finishing. Move credit is somewhat repeatable (r 0.24), finishing credit is not (0.06), and it doesn't add to the rating.</li>
+    <li><strong>Does existing tracking add anything to lineup prediction?</strong> Pre-registered test with all 40 tracking features on top of box and context: −0.08% error, CI −0.30% to +0.14%. Inconclusive; event rates (drives, cuts and so on) lean helpful, the rest doesn't.</li>
+    <li><strong>Data audits:</strong> the "who has the ball" rule mislabels some frames when a pass or dribble goes near a defender (fixed, opt-in); an inventory of which inputs could leak future information, with fixes; about 22% of 2026-27 live windows contain implausible position jumps vs 1% in 2025-26.</li>
+    <li><strong>Interaction pilot detail:</strong> the gain is in predicting events (who gets it next, paint touches, open catches); predicting each player's movement is no better than simple extrapolation.</li>
+    <li><strong>Value outputs:</strong> fixed definitions for WAR (36.0 points per win from 210 team-seasons, replacement −1.64), season-to-date, rest-of-season projection with availability, and IGGY fixed vs redistributed minutes, with ranges.</li>
+    <li><strong>Live pipeline:</strong> the PC is now the main capture machine with a cloud backup, health checks after every run, the injury report in both daily forecasts, and an independent GitHub receipt for each forecast before tip.</li>
+    <li><strong>Player page</strong> on DUNCAN-2, rebuilt reproducibly from saved outputs.</li>
+    <li><strong>Contextual evaluation:</strong> roles, role-adjusted ratings, situational splits, matchups and teammate / role-pair fit. Descriptive.</li>
+    <li><strong>Coach vs player vs franchise:</strong> for stint outcomes, adding coach and franchise terms on top of players doesn't improve held-out prediction; players carry nearly all of it. For minutes per game, players explain most of the variance and team-season most of the rest. A tracking-style version exists too, but with only 9 tracked movers it's too small to say much.</li>
+    <li><strong>Pick-and-roll coverage:</strong> 27,860 tracked PnRs labelled by coverage (drop 49%, soft 23%, switch 15%, show 8%, blitz 5%), with a hand-review page and clip sampler to check the labels.</li>
+    <li><strong>Where DUNCAN loses to DARKO:</strong> the gap comes from the 2020-21 season only; the calibration window isn't the cause.</li>
+  </ul>
 </section>
+
 
 <!-- ============ MAP ============ -->
 <section id="map">
