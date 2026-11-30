@@ -98,6 +98,8 @@ svg text{font-family:Inter,sans-serif}
 .legend{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:13px;color:var(--ink2);margin-top:10px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .status{display:inline-block;font:600 12px 'JetBrains Mono',monospace;padding:4px 8px;border-radius:5px;background:var(--code);color:var(--ink2)}
+figure{margin:18px 0 22px}figure img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#fff}figcaption{font-size:13.5px;color:var(--muted);margin-top:8px}
+.date{font:500 12px "JetBrains Mono",monospace;color:var(--muted)}
 footer{padding:40px 0 70px;color:var(--muted);font-size:14px}
 a{color:var(--accent)}
 .q{font-weight:600;color:var(--ink)}
@@ -107,7 +109,7 @@ a{color:var(--accent)}
 
 <header class="hero">
   <div class="wrap">
-    <div class="kicker">court-model · Nov 2026</div>
+    <div class="kicker">court-model · updated Nov 30, 2026</div>
     <h1>DUNCAN, BORIS, BOWEN,<br>and IGGY</h1>
     <p class="lede">How the NBA stack works, written for Jaden. One rating (DUNCAN), two tracking models that describe how players play (BORIS for offense and defense roles, BOWEN for defensive positioning), and IGGY, the GroupWAR successor that asks what a player is worth <em>on a specific team</em>.</p>
     <p>Everything here is judged out of sample. Where an idea didn't survive that, the page says so; the dead ends are as informative as the wins.</p>
@@ -115,10 +117,54 @@ a{color:var(--accent)}
 </header>
 
 <nav class="toc"><div class="wrap">
-  <a href="#map">The map</a><a href="#duncan">DUNCAN</a><a href="#boris">BORIS</a><a href="#bowen">BOWEN</a><a href="#groupwar">IGGY</a><a href="#help">Where you come in</a>
+  <a href="#new">What's new</a><a href="#map">The map</a><a href="#duncan">DUNCAN</a><a href="#boris">BORIS</a><a href="#bowen">BOWEN</a><a href="#groupwar">IGGY</a><a href="#help">Where you come in</a>
 </div></nav>
 
 <main class="wrap">
+
+
+<!-- ============ WHAT'S NEW ============ -->
+<section id="new">
+  <h2>What's new since Nov 27</h2>
+  <p class="sub">Everything below is exploratory development work unless it says pre-registered. The frozen live model (DUNCAN-2), its forecasts and the reserved holdout (games from Nov 27, 2026) are untouched.</p>
+
+  <h3>1. IGGY's rotation model now exists (v0 and v1)</h3>
+  <p><strong>v0</strong> predicts each player's minutes when teammates are out, from recent minutes, availability, start rate, rank and his own history in past games without that teammate. One-absence error 4.50 min per player vs 5.64 for "renormalise recent minutes". Box-score roles added nothing.</p>
+  <p><strong>v1</strong> adds the other direction: players <em>arriving</em> (trades, signings, returns from long absences) and <strong>season openers</strong> (old roster → new roster), which v0 couldn't do at all. Train ≤ 2023-24, validate 2024-25, test 2025-26 and 2026-27 (season over season). Four arms: v0 features, + arrival/opener node features, + hand-built "who backs up whom" pair features (rarely share the floor, similar role), and a <strong>Zoo-style pairwise network</strong> (the same small net on every teammate pair, pooled, so order doesn't matter).</p>
+  <figure><img src="img/iggy_v1_results.png" alt="IGGY v1 minutes error by scenario and share of freed minutes given to the real top gainer"><figcaption>Minutes error per player on the test seasons, and how much of a missing player's minutes each model gives the player who actually got the most. All pre-registered comparisons pass (CI upper &lt; 0).</figcaption></figure>
+  <ul>
+    <li><strong>Openers fixed:</strong> 6.4 → 4.7 min with last-season and previous-team features, 3.75 with the pairwise net.</li>
+    <li><strong>The pairwise net is the best model</strong> everywhere, and still wins when the boosted trees are refit with the same absolute-error loss. But most of its edge is calling which fringe players won't play; for players who do play, the hand-built features are about as good (except openers).</li>
+    <li><strong>The open problem:</strong> when someone is out, the coach gives about 40% of his minutes to one guy (usually the like-for-like backup). Every model spreads them out: 8% (v0) to 14% (pairwise). The pairwise net currently masks out absent teammates, so it can't see who it's replacing; that's the first fix.</li>
+  </ul>
+  <figure><img src="img/minutes_redistribution.png" alt="Predicted vs actual minute changes when a star is out"><figcaption>Examples: predicted (blue) vs actual (orange) minute changes when Adebayo, Brunson, Embiid or Banchero sat.</figcaption></figure>
+
+  <h3>2. Old vs new skill mix around real trades</h3>
+  <p>Your "tensor of old vs new skill distributions" idea. For each team that took on a player (44 mid-season trades, 28 offseason moves in the tracking seasons), the team's on-court mix of BORIS offensive archetypes in the 10 games before vs the 10 after, with every player's mix measured on his <em>old</em> team.</p>
+  <figure><img src="img/trade_skill.png" alt="Team skill mix change after moves vs normal drift vs swap prediction"><figcaption>Moves shift the mix beyond normal game-to-game drift (CI excludes 0), but "arrivals take exactly the departed players' minutes" explains the extra shift. Right: Philadelphia's 2026 offseason.</figcaption></figure>
+  <p>So coaches mostly slot new players into the old rotation's shape rather than redesigning it. At the team-mix level that's easy to predict; the hard part is <em>which</em> player gets the minutes (the 40% vs 14% problem above). Descriptive only; the pair (6 × 6 shared-minutes) matrices are saved too.</p>
+
+  <h3>3. Learned interactions vs simple geometry (tracking)</h3>
+  <p>A transformer where players and the ball attend to each other cuts next-receiver log loss by about a fifth vs a model of each player alone. Pre-registered follow-up: nine hand-built geometry features (distances to ball and rim, nearest opponents and teammate, passing-lane clearance, crowding, goal-side) recover <strong>all</strong> of that gain and slightly more. At this data size, engineered geometry beats learned attention, so later work uses the geometry features.</p>
+
+  <h3>4. Off-ball and defensive tracking measures</h3>
+  <p>Help defense, cuts and screen navigation, each measured relative to what the situation called for. Help is a real, repeatable trait: it stabilises about as fast as steals, and year-to-year r ≈ 0.44 whether or not the player changed teams (team scheme explains only 8–18%). Cut and screen-navigation measures were not reliable. None of them predicts value out of sample, so they're scouting descriptions, not rating inputs.</p>
+
+  <h3>5. Rating experiments</h3>
+  <p>Nine arms against DUNCAN-2, protocol frozen before scoring. Transformer priors over a player's game log made the rating <em>worse</em>; per-stat decay and a lineup-interaction correction help a little. Averaging DUNCAN-type ratings with DARKO is the real win: DUNCAN-2 + DARKO ties DARKO, and (post hoc, not pre-registered) a lighter-shrinkage DUNCAN variant averaged with DARKO beats DARKO alone, log loss 0.6114 vs 0.6143. That blend is a candidate for a pre-registered live test. Caveat: DARKO's history was downloaded recently and may have been recomputed after the fact.</p>
+
+  <h3>6. Live test</h3>
+  <p>Both models have forecast every game before tip since Nov 27, with every forecast committed before the game. 17 games in, it's far too early to read anything (all CIs span zero). Using the official injury report seems to help both models about equally.</p>
+
+  <h3>7. Side track: language models</h3>
+  <p>Plan: a small LLM reads timestamped injury and news text and adjusts the live forecasts, scored as separate shadow series against DUNCAN, DARKO and the blend. Step 1 (done): check whether candidate models memorised past results. Qwen2.5-1.5B, Gemma-2-2B and Qwen3-1.7B show no sign of it (the "upset" check turned out to be flawed and is being replaced). The news feed has been collecting since Nov 29; the forecaster comes after about two weeks of text.</p>
+
+  <h3>8. Data and papers</h3>
+  <ul>
+    <li><strong>Tracking input format</strong> for the 2015-16 SportVU conversion: <a href="https://github.com/lblommesteyn/groupWAR/blob/court-model/TRACKING_FORMAT.md">TRACKING_FORMAT.md</a>. Converted data drops straight into the BORIS, help and possession code.</li>
+    <li><strong>Two papers:</strong> IGGY on public play-by-play and box data, and archetypes / how players move on the 2015 SportVU data. Which goes first depends on whether archetypes end up helping IGGY (so far roles haven't).</li>
+  </ul>
+</section>
 
 <!-- ============ MAP ============ -->
 <section id="map">
@@ -323,7 +369,7 @@ a{color:var(--accent)}
   <div id="gwstatus">
     <p><span class="status">result</span> &nbsp;<strong>Skill synergy is real, and small.</strong> Rolling test on all blocks: penalty chosen on 2020-21 and 2021-22 only, then scored blind on 4,177 games from 2022-23 to 2026-27. The skill-pair terms cut held-out stint error by <strong>0.015%</strong> (95% CI +0.009% to +0.021%), and by <strong>0.025%</strong> (CI +0.014% to +0.036%) on stints with a player who recently changed teams: the IGGY use case. Offense × defense matchup terms add nothing beyond that. (A first pass on every third block had the interval just touching zero; the full run settles it, and it holds when whole 30-day blocks are resampled.) Like the backtest above, this is given realized lineups.</p>
     <p>So the order of what matters for "how does he fit": <em>who</em> is on the floor (DUNCAN + the rotation model) first, <em>how their skills combine</em> second, at a heavily shrunk weight.</p>
-    <p><span class="status">next</span> &nbsp;Rotation model (minutes, staggering, composition, closing lineups), validated on every trade-deadline and offseason move since 2020-21, plus the coach-moves test.</p>
+    <p><span class="status">result</span> &nbsp;<strong>Rotation model, minutes part:</strong> v0 (absences) and v1 (arrivals, season openers, pairwise network) are done; see <a href="#new">What's new</a>. Still to do: concentrating freed minutes on the real backup, staggering and closing lineups, and the coach-moves test.</p>
     <p><span class="status">next</span> &nbsp;Team-style terms, then the port tool: pick a player and a team, get ΔWAR with the breakdown.</p>
   </div>
 </section>
@@ -331,7 +377,9 @@ a{color:var(--accent)}
 <!-- ============ HELP ============ -->
 <section id="help">
   <h2>Where you come in</h2>
-  <p class="sub">GroupWAR was yours too, so IGGY is shared work. The questions I'd most like your take on:</p>
+  <p class="sub">GroupWAR was yours too, so IGGY is shared work. The questions I'd most like your take on (the Zoo suggestion from question 2 is now the pairwise net in v1):</p>
+  <div class="card"><p class="q">New: the backup problem.</p><p>Coaches give ~40% of a missing player's minutes to one guy; our best model gives him 14%. Options: let the pairwise net see absent teammates, predict each player's <em>share</em> of the freed minutes directly, or a two-step "pick the replacement, then fill". Which would you try first?</p></div>
+  <div class="card"><p class="q">New: do archetypes earn a place in IGGY?</p><p>Next test: add BORIS mixes for arrivals and openers. If they help, the archetype paper becomes the foundation for IGGY and goes first; if not, the papers are independent.</p></div>
   <div class="card"><p class="q">1. The rotation model.</p><p>Minutes and staggering are where most of the "relative" value comes from. Is a lineup-level exp-family model the right shape, or should it be sequential (substitution by substitution, like a coach actually makes them)? And the original GroupWAR graph, where edges were shared minutes, is basically \(P_T\) in disguise: worth reusing?</p></div>
   <div class="card"><p class="q">2. Is there a graph model worth reviving?</p><p>The GCN failed on one season with player-ID nodes. With seven seasons and BORIS skill vectors as node features (so it generalises to unseen pairs), does a GNN have a shot at beating the 72-term pairwise model? Or does the pairwise model already capture what a one-layer graph would?</p></div>
   <div class="card"><p class="q">3. What's the right test set?</p><p>Movers are the honest test, but there are only a few hundred a year. Offseason roster turnover at the team level (predict next year's net rating from the new roster) is a bigger sample and closer to how this would actually be used.</p></div>
