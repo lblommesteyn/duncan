@@ -39,6 +39,7 @@ header.hero{padding:72px 0 40px;border-bottom:1px solid var(--line)}
 h1{font-size:clamp(32px,6vw,48px);line-height:1.1;margin:14px 0 18px;letter-spacing:-.02em}
 h2{font-size:28px;letter-spacing:-.01em;margin:0 0 6px;line-height:1.2}
 h3{font-size:18px;margin:32px 0 8px}
+section > h4{font-size:16px;margin:24px 0 6px}
 p{margin:0 0 16px;color:var(--ink2)}
 p strong,li strong{color:var(--ink)}
 .lede{font-size:19px;color:var(--ink2)}
@@ -128,6 +129,34 @@ a{color:var(--accent)}
   <h2>What's new since Nov 27</h2>
   <p class="sub">Everything below is exploratory development work unless it says pre-registered. The frozen live model (DUNCAN-2), its forecasts and the reserved holdout (games from Nov 27, 2026) are untouched.</p>
 
+  <h3 style="margin-top:28px">Latest (Nov 30)</h3>
+  <p class="sub">Each of these had its protocol committed before it was run; links go to the write-ups.</p>
+
+  <h4>A. The backup problem is mostly noise, not a modelling failure</h4>
+  <p>Two fixes for "coaches give ~40% of a missing player's minutes to one guy, models give 14%" both failed (pre-registered, <a href="https://github.com/lblommesteyn/groupWAR/blob/court-model/IGGY_V2.md">IGGY_V2.md</a>): letting the pairwise net see the absent teammate (14.5%), and a head that splits the freed minutes with a softmax (14.1%). Your target vs non-target check showed nearly all the error is on that one player: ~9.6 min off for him vs ~3.7 for everyone else.</p>
+  <p>So we asked directly: can anything predict <em>who</em> gets the big jump (<a href="https://github.com/lblommesteyn/groupWAR/blob/court-model/IGGY_PICK.md">IGGY_PICK.md</a>)?</p>
+  <figure><img src="img/who_gets_minutes.png" alt="How often each method picks the player who gets the biggest minutes jump"><figcaption>765 test games with one rotation player out. A model trained for this beats the minutes model (24% vs 19%, CI excludes 0) but is still right only 1 time in 4. The "obvious backup" (least shared floor time) is barely better than chance.</figcaption></figure>
+  <ul>
+    <li><strong>The placebo explains why.</strong> Even when <em>nobody</em> is out, one player beats his usual minutes by ~7 min and takes ~46% of the upward deviation (fouls, blowouts, matchups). An absence adds only ~2.5 min on top for the top gainer. Most of the "40% to one guy" is normal game-to-game noise that no pregame model should match. (Being re-run with a matched filter before the paper relies on it.)</li>
+    <li><strong>Coaches replace by role, not by a predictable individual:</strong> when a starter sits, the extra minutes lean to the bench; the top gainer is a starter only 24% of the time.</li>
+    <li><strong>The pick model's probabilities are well calibrated</strong> (average calibration error 0.75 points), so IGGY can report "chance this player is the main beneficiary" next to its minutes forecast. Folding it into the point forecast made minutes worse.</li>
+    <li><strong>Archetypes:</strong> BORIS mixes for arrivals and openers didn't help (weak test: the tracking-era training window had no openers). The two papers are independent for now; a first IGGY draft exists.</li>
+  </ul>
+
+  <h4>B. Familiarity: lineups that have played together beat their ratings</h4>
+  <p>Your question: is shared time a useful descriptor of success? Added to DUNCAN-2's lineup regression, the average pair familiarity of a five (log of shared possessions in the past year) improves held-out stint prediction: +0.024% (CI +0.010 to +0.038), the same size as the skill synergies, and unchanged with garbage time removed (<a href="https://github.com/lblommesteyn/groupWAR/blob/court-model/FAMILIARITY.md">FAMILIARITY.md</a>).</p>
+  <figure><img src="img/familiarity.png" alt="Points per 100 above ratings by how much the five has played together"><figcaption>Brand-new fives score about 1.6 per 100 below what their players' ratings predict. A simple "new lineup" penalty works as well as the smooth version (about −1.9 per 100 on offense, negative in all 12 test windows).</figcaption></figure>
+  <figure><img src="img/arrivals.png" alt="Lineups with a new arrival by games with the team"><figcaption>Most of it is new players: lineups with someone in his first 10 games with the team score ~1.6 per 100 below their ratings, halving by games 11–20 and gone within noise by game 40 (<a href="https://github.com/lblommesteyn/groupWAR/blob/court-model/FAMILIARITY_TIME.md">FAMILIARITY_TIME.md</a>).</figcaption></figure>
+  <ul>
+    <li><strong>It has faded:</strong> strong in 2022-23 and 2023-24, about a third as big since 2024-25 (not explained by more new lineups), and what's left has shifted from offense to defense.</li>
+    <li><strong>Not useful for pregame game forecasts:</strong> a team's average familiarity over its last 10 games doesn't improve game log loss; only knowing the actual lineups does (−0.0028, CI −0.0053 to −0.0002; <a href="https://github.com/lblommesteyn/groupWAR/blob/court-model/FAMILIARITY_GAMES.md">FAMILIARITY_GAMES.md</a>). So it belongs in IGGY's lineup layer, fed by predicted lineups, not in DUNCAN's ratings.</li>
+    <li>Predictive, not causal: coaches choose who plays together.</li>
+  </ul>
+
+  <h4>C. DARKO's history check</h4>
+  <p>136 archived darko.app pages (Mar–Aug 2026) vs our Nov 23 download: essentially every past value differs (median 0.25–0.43 DPM on the value shown that day), and DARKO re-estimates its past even within a season. But on the 168 games where we could rebuild what DARKO actually published, the as-published version scored slightly <em>better</em> than our copy, so there's no sign the backtests flatter DARKO (CIs are wide; <a href="https://github.com/lblommesteyn/groupWAR/blob/court-model/DARKO_HISTORY.md">DARKO_HISTORY.md</a>). The live test was never affected.</p>
+
+  <h3 style="margin-top:28px">Nov 27 – 29</h3>
   <h3>1. IGGY's rotation model now exists (v0 and v1)</h3>
   <p><strong>v0</strong> predicts each player's minutes when teammates are out, from recent minutes, availability, start rate, rank and his own history in past games without that teammate. One-absence error 4.50 min per player vs 5.64 for "renormalise recent minutes". Box-score roles added nothing.</p>
   <p><strong>v1</strong> adds the other direction: players <em>arriving</em> (trades, signings, returns from long absences) and <strong>season openers</strong> (old roster → new roster), which v0 couldn't do at all. Train ≤ 2023-24, validate 2024-25, test 2025-26 and 2026-27 (season over season). Four arms: v0 features, + arrival/opener node features, + hand-built "who backs up whom" pair features (rarely share the floor, similar role), and a <strong>Zoo-style pairwise network</strong> (the same small net on every teammate pair, pooled, so order doesn't matter).</p>
@@ -135,7 +164,7 @@ a{color:var(--accent)}
   <ul>
     <li><strong>Openers fixed:</strong> 6.4 → 4.7 min with last-season and previous-team features, 3.75 with the pairwise net.</li>
     <li><strong>The pairwise net is the best model</strong> everywhere, and still wins when the boosted trees are refit with the same absolute-error loss. But most of its edge is calling which fringe players won't play; for players who do play, the hand-built features are about as good (except openers).</li>
-    <li><strong>The open problem:</strong> when someone is out, the coach gives about 40% of his minutes to one guy (usually the like-for-like backup). Every model spreads them out: 8% (v0) to 14% (pairwise). The pairwise net currently masks out absent teammates, so it can't see who it's replacing; that's the first fix.</li>
+    <li><strong>The open problem:</strong> when someone is out, the coach gives about 40% of his minutes to one guy (usually the like-for-like backup). Every model spreads them out: 8% (v0) to 14% (pairwise). The pairwise net currently masks out absent teammates, so it can't see who it's replacing; that's the first fix. <em>(Update Nov 30: tried, didn't help; see A above.)</em></li>
   </ul>
   <figure><img src="img/minutes_redistribution.png" alt="Predicted vs actual minute changes when a star is out"><figcaption>Examples: predicted (blue) vs actual (orange) minute changes when Adebayo, Brunson, Embiid or Banchero sat.</figcaption></figure>
 
@@ -151,7 +180,7 @@ a{color:var(--accent)}
   <p>Help defense, cuts and screen navigation, each measured relative to what the situation called for. Help is a real, repeatable trait: it stabilises about as fast as steals, and year-to-year r ≈ 0.44 whether or not the player changed teams (team scheme explains only 8–18%). Cut and screen-navigation measures were not reliable. None of them predicts value out of sample, so they're scouting descriptions, not rating inputs.</p>
 
   <h3>5. Rating experiments</h3>
-  <p>Nine arms against DUNCAN-2, protocol frozen before scoring. Transformer priors over a player's game log made the rating <em>worse</em>; per-stat decay and a lineup-interaction correction help a little. Averaging DUNCAN-type ratings with DARKO is the real win: DUNCAN-2 + DARKO ties DARKO, and (post hoc, not pre-registered) a lighter-shrinkage DUNCAN variant averaged with DARKO beats DARKO alone, log loss 0.6114 vs 0.6143. That blend is a candidate for a pre-registered live test. Caveat: DARKO's history was downloaded recently and may have been recomputed after the fact.</p>
+  <p>Nine arms against DUNCAN-2, protocol frozen before scoring. Transformer priors over a player's game log made the rating <em>worse</em>; per-stat decay and a lineup-interaction correction help a little. Averaging DUNCAN-type ratings with DARKO is the real win: DUNCAN-2 + DARKO ties DARKO, and (post hoc, not pre-registered) a lighter-shrinkage DUNCAN variant averaged with DARKO beats DARKO alone, log loss 0.6114 vs 0.6143. That blend is a candidate for a pre-registered live test. Caveat: DARKO's history was downloaded recently and has been recomputed after the fact; on the games we could check, that didn't flatter DARKO (see C above).</p>
 
   <h3>6. Live test</h3>
   <p>Both models have forecast every game before tip since Nov 27, with every forecast committed before the game. 17 games in, it's far too early to read anything (all CIs span zero). Using the official injury report seems to help both models about equally.</p>
@@ -391,7 +420,7 @@ a{color:var(--accent)}
   <div id="gwstatus">
     <p><span class="status">result</span> &nbsp;<strong>Skill synergy is real, and small.</strong> Rolling test on all blocks: penalty chosen on 2020-21 and 2021-22 only, then scored blind on 4,177 games from 2022-23 to 2026-27. The skill-pair terms cut held-out stint error by <strong>0.015%</strong> (95% CI +0.009% to +0.021%), and by <strong>0.025%</strong> (CI +0.014% to +0.036%) on stints with a player who recently changed teams: the IGGY use case. Offense × defense matchup terms add nothing beyond that. (A first pass on every third block had the interval just touching zero; the full run settles it, and it holds when whole 30-day blocks are resampled.) Like the backtest above, this is given realized lineups.</p>
     <p>So the order of what matters for "how does he fit": <em>who</em> is on the floor (DUNCAN + the rotation model) first, <em>how their skills combine</em> second, at a heavily shrunk weight.</p>
-    <p><span class="status">result</span> &nbsp;<strong>Rotation model, minutes part:</strong> v0 (absences) and v1 (arrivals, season openers, pairwise network) are done; see <a href="#new">What's new</a>. Still to do: concentrating freed minutes on the real backup, staggering and closing lineups, and the coach-moves test.</p>
+    <p><span class="status">result</span> &nbsp;<strong>Rotation model, minutes part:</strong> v0 (absences) and v1 (arrivals, season openers, pairwise network) are done; see <a href="#new">What's new</a>. The "40% to one backup" gap turned out to be mostly game-to-game noise, so IGGY reports beneficiary probabilities instead. Familiarity (new lineups and new arrivals underperform) is a candidate lineup-layer term. Still to do: staggering and closing lineups, the pregame version, and the coach-moves test.</p>
     <p><span class="status">next</span> &nbsp;Team-style terms, then the port tool: pick a player and a team, get ΔWAR with the breakdown.</p>
   </div>
 </section>
@@ -400,8 +429,8 @@ a{color:var(--accent)}
 <section id="help">
   <h2>Where you come in</h2>
   <p class="sub">GroupWAR was yours too, so IGGY is shared work. The questions I'd most like your take on (the Zoo suggestion from question 2 is now the pairwise net in v1):</p>
-  <div class="card"><p class="q">New: the backup problem.</p><p>Coaches give ~40% of a missing player's minutes to one guy; our best model gives him 14%. Options: let the pairwise net see absent teammates, predict each player's <em>share</em> of the freed minutes directly, or a two-step "pick the replacement, then fill". Which would you try first?</p></div>
-  <div class="card"><p class="q">New: do archetypes earn a place in IGGY?</p><p>Next test: add BORIS mixes for arrivals and openers. If they help, the archetype paper becomes the foundation for IGGY and goes first; if not, the papers are independent.</p></div>
+  <div class="card"><p class="q">New: the IGGY draft.</p><p>A full first draft exists (v0 → v1 → v2 ablations → the pick model and placebo). It needs your related-work section, the coaching framing ("next man up" vs reshuffling) and a rewrite.</p></div>
+  <div class="card"><p class="q">New: where should familiarity live?</p><p>It's real at the lineup level but only helps game forecasts when you know the lineups. Natural home: IGGY's lineup probabilities feed a "new unit / new arrival" penalty. Does that match how you'd think about GroupWAR's shared-time graph?</p></div>
   <div class="card"><p class="q">1. The rotation model.</p><p>Minutes and staggering are where most of the "relative" value comes from. Is a lineup-level exp-family model the right shape, or should it be sequential (substitution by substitution, like a coach actually makes them)? And the original GroupWAR graph, where edges were shared minutes, is basically \(P_T\) in disguise: worth reusing?</p></div>
   <div class="card"><p class="q">2. Is there a graph model worth reviving?</p><p>The GCN failed on one season with player-ID nodes. With seven seasons and BORIS skill vectors as node features (so it generalises to unseen pairs), does a GNN have a shot at beating the 72-term pairwise model? Or does the pairwise model already capture what a one-layer graph would?</p></div>
   <div class="card"><p class="q">3. What's the right test set?</p><p>Movers are the honest test, but there are only a few hundred a year. Offseason roster turnover at the team level (predict next year's net rating from the new roster) is a bigger sample and closer to how this would actually be used.</p></div>
